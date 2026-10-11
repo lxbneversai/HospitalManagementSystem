@@ -10,12 +10,15 @@
 
   <ItemGroup>
     <Folder Include="Assets\" />
-    <Folder Include="ViewModel\" />
     <Folder Include="Views\Auth\" />
     <Folder Include="Views\Doctor\" />
     <Folder Include="Views\Admin\" />
     <Folder Include="Views\Receptionist\" />
     <Folder Include="Views\Patient\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Supabase" Version="8.3.1" />
   </ItemGroup>
 
 </Project>
