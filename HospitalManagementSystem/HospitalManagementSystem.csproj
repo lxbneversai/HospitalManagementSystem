@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Assets\" />
+    <Folder Include="ViewModel\" />
+    <Folder Include="Views\Auth\" />
+    <Folder Include="Views\Doctor\" />
+    <Folder Include="Views\Admin\" />
+    <Folder Include="Views\Receptionist\" />
+    <Folder Include="Views\Patient\" />
+  </ItemGroup>
+
+</Project>
