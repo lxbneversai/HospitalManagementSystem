@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Supabase" Version="8.3.1" />
+    <!-- Kiểm thử trực tiếp mã dịch vụ, thay phần cấu hình client bằng HTTP giả lập. -->
+    <Compile Include="../../HospitalManagementSystem/Service/Auth/AuthenticationService.cs" Link="AuthenticationService.cs" />
+    <Compile Include="../../HospitalManagementSystem/Service/Auth/AuthValidation.cs" Link="AuthValidation.cs" />
+    <Compile Include="../../HospitalManagementSystem/Service/Auth/PasswordRecoveryService.cs" Link="PasswordRecoveryService.cs" />
+    <Compile Include="../../HospitalManagementSystem/Service/Auth/PasswordRecoveryAccountService.cs" Link="PasswordRecoveryAccountService.cs" />
+  </ItemGroup>
+</Project>

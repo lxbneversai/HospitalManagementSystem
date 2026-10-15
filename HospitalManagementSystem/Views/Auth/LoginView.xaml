@@ -1,0 +1,55 @@
+<UserControl x:Class="HospitalManagementSystem.Views.Auth.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auth="clr-namespace:HospitalManagementSystem.Views.Auth"
+             Loaded="View_Loaded" Unloaded="View_Unloaded">
+    <Grid>
+        <!-- Hai cột: phần nhận diện bên trái, biểu mẫu đăng nhập bên phải. -->
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <auth:BrandPanel Margin="0,30,0,20" />
+        <!-- Cho phép cuộn khi cửa sổ thấp để người dùng vẫn truy cập được toàn bộ biểu mẫu. -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="16,28,40,28">
+            <Border Style="{StaticResource AuthCard}" MaxWidth="520" VerticalAlignment="Center">
+                <StackPanel x:Name="FormPanel">
+                    <TextBlock x:Name="TitleText" Text="Đăng nhập" Style="{StaticResource FormTitle}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="SubtitleText" Text="Vui lòng đăng nhập để tiếp tục" Style="{StaticResource FormSubtitle}" Margin="0,10,0,36" />
+                    <TextBlock Text="Email" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="EmailInput" Tag="Nhập email của bạn" MaxLength="254" AutomationProperties.Name="Email đăng nhập" />
+                    <!-- Bước xác thực: khóa email để mã OTP luôn thuộc đúng địa chỉ đã yêu cầu. -->
+                    <StackPanel x:Name="OtpPanel" Visibility="Collapsed" Margin="0,23,0,0">
+                        <TextBlock Text="Mã OTP" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="OtpInput" Tag="Nhập mã OTP 6 chữ số" MaxLength="6"
+                                 InputScope="Number" AutomationProperties.Name="Mã OTP khôi phục mật khẩu" />
+                        <TextBlock Text="Vui lòng kiểm tra cả thư rác nếu chưa thấy mã." Style="{StaticResource FormSubtitle}"
+                                   FontSize="13" TextAlignment="Left" Margin="0,8,0,0" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="ResendButton" Content="Gửi lại mã" Style="{StaticResource LinkButton}" Click="Resend_Click" Margin="0,0,24,0" />
+                            <Button Content="Đổi email" x:Name="ChangeEmailButton" Style="{StaticResource LinkButton}" Click="ChangeEmail_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <!-- Dùng lại ô mật khẩu khi đăng nhập và khi OTP đã được xác thực. -->
+                    <StackPanel x:Name="PasswordPanel" Margin="0,23,0,0">
+                        <TextBlock x:Name="PasswordLabel" Text="Mật khẩu" Style="{StaticResource FieldLabel}" />
+                        <auth:PasswordField x:Name="PasswordInput" />
+                    </StackPanel>
+                    <StackPanel x:Name="ConfirmPasswordPanel" Visibility="Collapsed" Margin="0,23,0,0">
+                        <TextBlock Text="Xác nhận mật khẩu mới" Style="{StaticResource FieldLabel}" />
+                        <auth:PasswordField x:Name="ConfirmPasswordInput" Placeholder="Nhập lại mật khẩu mới" />
+                    </StackPanel>
+                    <!-- Hiển thị lỗi hoặc thông báo từ code-behind; tự ẩn khi nội dung rỗng. -->
+                    <TextBlock x:Name="StatusText" Text="" Style="{StaticResource StatusMessage}" />
+                    <!-- IsDefault cho phép gửi biểu mẫu bằng phím Enter. -->
+                    <Button x:Name="SubmitButton" Content="Đăng nhập" Style="{StaticResource PrimaryButton}" Margin="0,28,0,0" IsDefault="True" Click="Submit_Click" />
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,28,0,0" Padding="0,17,0,0">
+                        <Grid>
+                            <Button x:Name="RegisterButton" Content="Đăng ký tài khoản" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="Register_Click" />
+                            <Button x:Name="ForgotButton" Content="Quên mật khẩu?" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Click="Forgot_Click" />
+                            <!-- Chỉ hiện nút quay lại khi đang ở chế độ quên mật khẩu. -->
+                            <Button x:Name="BackButton" Content="Quay lại đăng nhập" Visibility="Collapsed" Style="{StaticResource LinkButton}" HorizontalAlignment="Center" Click="Back_Click" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

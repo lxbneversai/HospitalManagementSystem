@@ -1,24 +1,138 @@
-﻿using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using HospitalManagementSystem.Services;
+using HospitalManagementSystem.Views.Auth;
+using Supabase.Gotrue;
 
-namespace HospitalManagementSystem
+namespace HospitalManagementSystem;
+
+/// <summary>
+/// Điều phối các màn hình xác thực bằng cách thay nội dung của AuthHost.
+/// </summary>
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    public MainWindow()
     {
-        public MainWindow()
+        InitializeComponent();
+        ShowLogin();
+    }
+
+    // Nhận lại email và thông báo từ màn đăng ký để người dùng không phải nhập lại.
+    private void ShowLogin(string email = "", string message = "")
+    {
+        var view = new LoginView();
+        view.SetEmailAndMessage(email, message);
+        // View phát sự kiện; MainWindow quyết định màn hình nào sẽ được hiển thị.
+        view.RegistrationRequested += (_, _) => ShowRegistration();
+        view.Authenticated += ShowAuthenticated;
+        AuthHost.Content = view;
+    }
+
+    // Tạo biểu mẫu đăng ký mới; đăng ký thành công thì quay về đăng nhập, không tự vào hệ thống.
+    private void ShowRegistration()
+    {
+        var view = new RegisterView();
+        view.LoginRequested += ShowLogin;
+        AuthHost.Content = view;
+    }
+
+    // Hiện thông tin phiên đăng nhập và tải vai trò/trạng thái tài khoản từ database.
+    private void ShowAuthenticated(User user)
+    {
+        // Sau Auth, chỉ đọc role/trạng thái từ public.user_accounts bằng cùng access token.
+        var panel = new StackPanel { MaxWidth = 500, Margin = new Thickness(32) };
+        panel.Children.Add(new TextBlock
         {
-            InitializeComponent();
+            Text = "Đăng nhập thành công", Style = (Style)FindResource("FormTitle"),
+            TextAlignment = TextAlignment.Center
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = user.Email, Margin = new Thickness(0, 16, 0, 28),
+            TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap
+        });
+        var signOut = new Button { Content = "Đăng xuất", Style = (Style)FindResource("PrimaryButton") };
+        var error = new TextBlock
+        {
+            Foreground = (System.Windows.Media.Brush)FindResource("ErrorBrush"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 16, 0, 0)
+        };
+        var accountDetails = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 20),
+            Foreground = (System.Windows.Media.Brush)FindResource("InkBrush")
+        };
+        var reload = new Button { Content = "Tải lại tài khoản", Margin = new Thickness(0, 0, 0, 12) };
+        var loadingAccount = false;
+        var signingOut = false;
+
+        async Task LoadAccountAsync()
+        {
+            // Chặn yêu cầu tải trùng và không tải tài khoản trong lúc đang đăng xuất.
+            if (loadingAccount || signingOut) return;
+            loadingAccount = true;
+            reload.IsEnabled = false;
+            signOut.IsEnabled = false;
+            error.Text = "";
+            accountDetails.Text = "Đang tải tài khoản...";
+            try
+            {
+                // Vai trò lấy từ database; không suy ra từ metadata hoặc tùy chọn của form.
+                var account = await UserAccountService.Default.GetCurrentAsync();
+                var roleName = account.Role switch
+                {
+                    "patient" => "Bệnh nhân", "doctor" => "Bác sĩ",
+                    "receptionist" => "Lễ tân", "admin" => "Quản trị viên", _ => "Chưa xác định"
+                };
+                accountDetails.Text = $"Vai trò: {roleName}\nTrạng thái: "
+                    + (account.IsLocked ? "Đã khóa" : "Đang hoạt động");
+                if (account.IsLocked) error.Text = "Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên.";
+            }
+            catch (Exception ex)
+            {
+                accountDetails.Text = "Đã đăng nhập, nhưng chưa tải được tài khoản.";
+                error.Text = DatabaseErrors.GetMessage(ex);
+            }
+            finally
+            {
+                loadingAccount = false;
+                reload.IsEnabled = signOut.IsEnabled = true;
+            }
         }
+
+        reload.Click += async (_, _) => await LoadAccountAsync();
+        signOut.Click += async (_, _) =>
+        {
+            // Khóa hai nút trong lúc chờ; nếu đăng xuất thất bại thì cho phép thử lại.
+            signingOut = true;
+            signOut.IsEnabled = false;
+            reload.IsEnabled = false;
+            error.Text = "";
+            try { await AuthenticationService.SignOutAsync(); ShowLogin(); }
+            catch (Exception ex)
+            {
+                error.Text = AuthenticationService.GetErrorMessage(ex);
+                signingOut = false;
+                reload.IsEnabled = signOut.IsEnabled = true;
+            }
+        };
+        panel.Children.Add(accountDetails);
+        panel.Children.Add(reload);
+        panel.Children.Add(signOut);
+        panel.Children.Add(error);
+        var card = new Border
+        {
+            Style = (Style)FindResource("AuthCard"), HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Child = panel
+        };
+        RoutedEventHandler? loaded = null;
+        loaded = async (_, _) =>
+        {
+            // Bỏ đăng ký ngay để không gọi lại khi WPF phát Loaded nhiều lần cho cùng thẻ.
+            card.Loaded -= loaded;
+            await LoadAccountAsync();
+        };
+        card.Loaded += loaded;
+        AuthHost.Content = card;
     }
 }

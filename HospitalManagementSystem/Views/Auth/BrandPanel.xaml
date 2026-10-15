@@ -1,0 +1,43 @@
+<UserControl x:Class="HospitalManagementSystem.Views.Auth.BrandPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False" IsTabStop="False">
+    <Grid ClipToBounds="True" Margin="24,0,8,0">
+        <Ellipse Fill="#5ADDF1FF" Width="400" Height="400" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-170,-170,0" />
+        <Grid Margin="12,48,12,10">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <!-- Biểu tượng y tế, tên hệ thống và câu giới thiệu dùng chung cho hai màn hình. -->
+            <StackPanel Margin="12,0,0,20">
+                <Border Background="#D7EFFC" CornerRadius="18" Width="60" Height="60" HorizontalAlignment="Left" Margin="0,0,0,24">
+                    <Path Data="M 22,6 L 32,6 L 32,22 L 48,22 L 48,32 L 32,32 L 32,48 L 22,48 L 22,32 L 6,32 L 6,22 L 22,22 Z"
+                          Fill="#238BC4" Width="38" Height="38" Stretch="Uniform" />
+                </Border>
+                <TextBlock Text="HỆ THỐNG QUẢN LÝ&#10;BỆNH VIỆN" FontSize="30" FontWeight="Bold" Foreground="#205B94" TextWrapping="Wrap" LineHeight="40" />
+                <TextBlock Text="Quản lý hiệu quả - Chăm sóc tốt hơn" FontSize="17" Foreground="{StaticResource MutedBrush}" Margin="0,14,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <!-- Viewbox co giãn toàn bộ hình vẽ mà vẫn giữ nguyên tỷ lệ. -->
+            <Viewbox Grid.Row="1" Stretch="Uniform" VerticalAlignment="Bottom" MaxHeight="390" Margin="0,10,0,18">
+                <Canvas Width="520" Height="360">
+                    <!-- Hình bệnh viện được vẽ bằng vector XAML, vẫn sắc nét khi đổi tỷ lệ hiển thị Windows. -->
+                    <Path Fill="#C4E5F7" Opacity="0.32" Data="M 0,278 L 0,149 35,149 35,179 61,179 61,126 100,126 100,190 139,190 139,161 175,161 175,278 Z M 348,278 L 348,171 389,171 389,133 427,133 427,176 452,176 452,151 492,151 492,278 Z" />
+                    <Ellipse Canvas.Left="23" Canvas.Top="306" Width="478" Height="44" Fill="#D6EFF8" />
+                    <Path Fill="#B9DFED" Data="M 10,320 C -18,293 9,264 31,278 C 25,231 82,227 83,271 C 115,254 125,303 92,321 Z M 434,318 C 411,291 432,267 450,279 C 447,232 504,235 507,275 C 537,286 517,320 499,322 Z" />
+                    <Path Stroke="#92C7D9" StrokeThickness="3" Data="M 53,316 L 53,269 M 53,292 L 39,280 M 53,301 L 67,285 M 478,317 L 478,271 M 478,293 L 465,280" />
+                    <Rectangle Canvas.Left="70" Canvas.Top="177" Width="380" Height="143" RadiusX="6" RadiusY="6" Fill="#C5E8F7" />
+                    <Rectangle Canvas.Left="85" Canvas.Top="202" Width="28" Height="38" Fill="#93D0E9" />
+                    <Rectangle Canvas.Left="85" Canvas.Top="258" Width="28" Height="38" Fill="#93D0E9" />
+                    <Rectangle Canvas.Left="409" Canvas.Top="202" Width="26" Height="38" Fill="#93D0E9" />
+                    <Rectangle Canvas.Left="409" Canvas.Top="258" Width="26" Height="38" Fill="#93D0E9" />
+                    <Rectangle Canvas.Left="126" Canvas.Top="96" Width="270" Height="226" RadiusX="7" RadiusY="7" Fill="#FAFDFF" Stroke="#B1DDF1" StrokeThickness="2" />
+                    <Rectangle Canvas.Left="175" Canvas.Top="51" Width="172" Height="47" RadiusX="6" RadiusY="6" Fill="#AFDCF0" />
+                    <Rectangle Canvas.Left="191" Canvas.Top="60" Width="140" Height="29" RadiusX="3" RadiusY="3" Fill="#F5FCFF" />
+                    <Path Fill="#EF7C87" Data="M 257,58 L 265,58 265,69 276,69 276,77 265,77 265,88 257,88 257,77 246,77 246,69 257,69 Z" />
+                    <Path Fill="#A4D8EE" Data="M 158,125 L 203,125 203,170 158,170 Z M 238,125 L 283,125 283,170 238,170 Z M 318,125 L 363,125 363,170 318,170 Z M 158,193 L 203,193 203,238 158,238 Z M 238,193 L 283,193 283,238 238,238 Z M 318,193 L 363,193 363,238 318,238 Z" />
+                    <Rectangle Canvas.Left="206" Canvas.Top="267" Width="109" Height="55" RadiusX="4" RadiusY="4" Fill="#A9D9ED" />
+                    <Rectangle Canvas.Left="218" Canvas.Top="278" Width="85" Height="44" Fill="#DFF3FD" />
+                    <Line X1="260" Y1="279" X2="260" Y2="322" Stroke="#9BD0E6" StrokeThickness="4" />
+                </Canvas>
+            </Viewbox>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,58 @@
+# Kết nối bảng tài khoản
+
+Phần này chỉ dùng `public.user_accounts`, gồm `id`, `role`, `is_locked`, `created_at`. Không tạo bảng mới hoặc truy cập các bảng nghiệp vụ khác.
+
+## Cài đặt trên Supabase
+
+1. Mở project Supabase đã có bảng `user_accounts` theo tài liệu.
+2. Chạy `database/001_client_access.sql` trong **SQL Editor** bằng tài khoản quản trị. Script chỉ cấu hình bảng tài khoản, quyền đọc và trigger đăng ký. Nếu bảng có policy riêng của nhóm, script dừng để nhóm hợp nhất quyền trước.
+   Để kiểm tra email trước khi gửi OTP quên mật khẩu, chạy thêm `database/002_password_recovery.sql`; xem [hướng dẫn khôi phục mật khẩu](password-recovery.md).
+3. Chạy app, đăng ký rồi xác nhận email nếu được yêu cầu. Trong **Table Editor → user_accounts**, dòng mới phải có `id` trùng Auth user, `role = patient`, `is_locked = false` và `created_at` do database sinh.
+4. Đăng nhập: app đọc tài khoản đó và hiển thị **Vai trò: Bệnh nhân**, **Trạng thái: Đang hoạt động**. Nút **Tải lại tài khoản** đọc lại từ database.
+
+Trigger chạy ngay khi Supabase Auth tạo user, kể cả khi chưa có session vì đang chờ xác nhận email. `role` và `is_locked` được gán cố định trên server, không lấy từ form hoặc Auth metadata. Thêm account và tạo Auth user nằm trong cùng transaction. Nếu trigger lỗi, việc đăng ký cũng bị rollback; kiểm tra SQL/Database logs khi Auth báo lỗi lưu user.
+
+Script cũng bổ sung dòng tài khoản còn thiếu cho các Auth user cũ với role mặc định `patient`. Tài khoản đã có giữ nguyên vai trò và trạng thái khóa. Bác sĩ/lễ tân/admin được quản trị viên gán vai trò trên server, không tự chọn lúc đăng ký.
+
+Nếu database đã có trigger khác trên `auth.users` cũng thêm `user_accounts`, cần hợp nhất và giữ một trigger tạo tài khoản để tránh INSERT trùng. Script này không tự xóa trigger của nhóm. Chạy lại script không nhân đôi trigger do nó thay đúng trigger `hms_auth_user_account`.
+
+## Phần code
+
+- `Models/UserAccount.cs`: ánh xạ đúng 4 cột. UUID dùng `Guid`, TIMESTAMPTZ dùng `DateTimeOffset?`.
+- `Service/Database/SupabaseService.cs`: khởi tạo một client dùng chung cho Auth và Data API.
+- `Service/Auth/AuthenticationService.cs`: đăng ký/đăng nhập qua Supabase Auth. Các thông tin cá nhân trên form hiện giữ trong Auth metadata; chưa ghi sang bảng hồ sơ bệnh nhân.
+- `Service/Auth/PasswordRecoveryService.cs`: khôi phục mật khẩu bằng email OTP; xem [cấu hình và ghi chú xử lý](password-recovery.md).
+- `Service/Accounts/UserAccountService.cs`: chỉ đọc tài khoản có `id` bằng Auth user đang đăng nhập. App không tự INSERT hay UPDATE `user_accounts`.
+
+```csharp
+// Gọi trong sự kiện async, sau khi đăng nhập.
+try
+{
+    var account = await UserAccountService.Default.GetCurrentAsync();
+    // account.Role: patient / doctor / receptionist / admin.
+    // account.IsLocked: trạng thái khóa do server quản lý.
+}
+catch (Exception ex)
+{
+    MessageBox.Show(DatabaseErrors.GetMessage(ex));
+}
+```
+
+RLS chỉ cho người đăng nhập đọc dòng của chính mình, không cấp quyền tự thay đổi role/is_locked. Cột `is_locked` hiện được đọc và hiển thị; chưa triển khai việc ban user ở Supabase Auth.
+
+## Kiểm tra
+
+```powershell
+dotnet build HospitalManagementSystem.sln
+dotnet run --project tests/DatabaseChecks
+# Chỉ kiểm tra user_accounts bằng limit=0, không lấy bản ghi tài khoản.
+dotnet run --project tests/DatabaseChecks -- --live
+```
+
+Bộ kiểm tra mặc định dùng HTTP giả lập với SDK thật để kiểm tra bắt buộc đăng nhập, lọc theo Auth user id, gửi access token, đọc role/is_locked/created_at và xử lý lỗi RLS. Không tạo tài khoản hoặc sửa database thật. Trigger/SQL cần được kiểm chứng trên Supabase sau khi quản trị viên chạy script.
+
+`--live` dùng publishable key và chưa đăng nhập, nên bị từ chối truy cập là kết quả mong đợi với cấu hình này. Sau đăng nhập, `UserAccountService.Default.GetCurrentAsync()` mới xác nhận đọc được dòng của tài khoản hiện tại. Kết quả `limit=0` không chứng minh quyền đọc trên từng dòng.
+
+Có thể đổi project qua biến môi trường `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY`; mặc định giữ cấu hình hiện có. Không đưa secret/service_role key vào WPF. App hiện không lưu session ra ổ đĩa.
+
+Nguồn kỹ thuật: [Supabase Auth user data và trigger](https://supabase.com/docs/guides/auth/managing-user-data), [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
