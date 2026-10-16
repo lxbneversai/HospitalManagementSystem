@@ -1,0 +1,23 @@
+<UserControl x:Class="HospitalManagementSystem.Views.Patient.AppointmentsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Border Style="{StaticResource PatientCard}"><StackPanel>
+  <TextBlock Text="Danh sách lịch khám" Style="{StaticResource PatientSection}"/>
+  <Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <TextBox x:Name="SearchInput" Tag="Tìm mã lịch hẹn hoặc tên bác sĩ" Style="{StaticResource PatientInput}" TextChanged="Search_Changed" MaxLength="120"/>
+   <ComboBox Grid.Column="2" x:Name="StatusInput" Style="{StaticResource PatientSelect}" SelectionChanged="Status_Changed"/>
+  </Grid>
+  <DataGrid x:Name="AppointmentsTable" Style="{StaticResource PatientTable}" MaxHeight="440" MouseDoubleClick="Table_DoubleClick">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Mã lịch hẹn" Binding="{Binding Code}" Width="1.05*"/>
+    <DataGridTextColumn Header="Bác sĩ" Binding="{Binding DoctorName}" Width="1.3*"/>
+    <DataGridTextColumn Header="Ngày khám" Binding="{Binding DateLabel}" Width="*"/>
+    <DataGridTextColumn Header="Giờ" Binding="{Binding TimeLabel}" Width="0.6*"/>
+    <DataGridTextColumn Header="Trạng thái" Binding="{Binding StatusLabel}" Width="1.1*"/>
+    <DataGridTemplateColumn Header="Thao tác" Width="*"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+     <Button Content="Chi tiết" Style="{StaticResource PatientSecondary}" Padding="8,7" FontSize="12" Click="Detail_Click"/>
+    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   </DataGrid.Columns>
+  </DataGrid>
+  <TextBlock x:Name="EmptyText" Text="Bạn chưa có lịch khám nào." Foreground="#8293A5" HorizontalAlignment="Center" Margin="0,35" Visibility="Collapsed" TextWrapping="Wrap"/>
+  <TextBlock Text="Chỉ được hủy lịch chưa đến giờ khám và có trạng thái chờ xác nhận hoặc đã xác nhận." Foreground="#8293A5" FontSize="12" Margin="0,18,0,0" TextWrapping="Wrap"/>
+ </StackPanel></Border>
+</UserControl>

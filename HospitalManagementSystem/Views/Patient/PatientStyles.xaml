@@ -1,0 +1,87 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Style x:Key="PatientCard" TargetType="Border">
+  <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#E0EAF4"/>
+  <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="24"/>
+ </Style>
+ <Style x:Key="PatientSection" TargetType="TextBlock">
+  <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,22"/>
+ </Style>
+ <Style x:Key="PatientLabel" TargetType="TextBlock">
+  <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#61768D"/><Setter Property="Margin" Value="0,0,0,7"/>
+ </Style>
+ <Style x:Key="PatientInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+  <Setter Property="FontSize" Value="14"/><Setter Property="MinHeight" Value="45"/><Setter Property="Padding" Value="12,9"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+   <Border x:Name="Outline" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+    <Grid><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+     <TextBlock Text="{TemplateBinding Tag}" Margin="{TemplateBinding Padding}" Foreground="#8293A5" IsHitTestVisible="False" x:Name="Hint" Visibility="Collapsed" VerticalAlignment="Top"/>
+    </Grid>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
+    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Outline" Property="BorderBrush" Value="#1970CD"/></Trigger>
+    <Trigger Property="IsReadOnly" Value="True"><Setter Property="Background" Value="#F5F8FC"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="PatientSelect" TargetType="ComboBox">
+  <Setter Property="MinHeight" Value="44"/><Setter Property="Padding" Value="12,7"/><Setter Property="FontSize" Value="14"/>
+  <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Background" Value="White"/>
+  <Setter Property="BorderBrush" Value="#D3E1EF"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+   <Grid>
+    <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+      <Border x:Name="Outline" Background="White" BorderBrush="#D3E1EF" BorderThickness="1" CornerRadius="7">
+       <Path Data="M 0,0 L 4,4 8,0" Stroke="#8293A5" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+      </Border>
+      <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Outline" Property="BorderBrush" Value="#1970CD"/></Trigger></ControlTemplate.Triggers>
+     </ControlTemplate></ToggleButton.Template>
+    </ToggleButton>
+    <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" Margin="12,7,35,7" VerticalAlignment="Center" IsHitTestVisible="False"/>
+    <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Margin="12,7,35,7" VerticalAlignment="Center" Foreground="#8293A5" IsHitTestVisible="False" Visibility="Collapsed"/>
+    <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="Slide">
+     <Border Background="White" BorderBrush="#D3E1EF" BorderThickness="1" CornerRadius="7" Padding="5" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320">
+      <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+     </Border>
+    </Popup>
+   </Grid>
+   <ControlTemplate.Triggers><Trigger Property="SelectedIndex" Value="-1"><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="PatientSecondary" TargetType="Button" BasedOn="{StaticResource LinkButton}">
+  <Setter Property="Padding" Value="16,11"/><Setter Property="FontSize" Value="14"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border Background="{TemplateBinding Background}" BorderBrush="#B9CFE5" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+   </Border>
+   <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#EDF5FF"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="#EDF5FF"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="PatientTable" TargetType="DataGrid">
+  <Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/>
+  <Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserDeleteRows" Value="False"/>
+  <Setter Property="CanUserReorderColumns" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/>
+  <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E7EEF6"/>
+  <Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="White"/>
+  <Setter Property="RowBackground" Value="White"/><Setter Property="AlternatingRowBackground" Value="#FAFCFF"/>
+  <Setter Property="FontSize" Value="13"/><Setter Property="MinRowHeight" Value="54"/>
+  <Setter Property="SelectionMode" Value="Single"/><Setter Property="SelectionUnit" Value="FullRow"/>
+  <Setter Property="ColumnHeaderStyle"><Setter.Value><Style TargetType="DataGridColumnHeader">
+   <Setter Property="Background" Value="#EDF4FD"/><Setter Property="Foreground" Value="#61768D"/>
+   <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="10,14"/>
+   <Setter Property="BorderThickness" Value="0"/>
+  </Style></Setter.Value></Setter>
+  <Setter Property="CellStyle"><Setter.Value><Style TargetType="DataGridCell">
+   <Setter Property="Padding" Value="10,8"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
+   <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#DFEDFC"/><Setter Property="Foreground" Value="#17334F"/></Trigger></Style.Triggers>
+  </Style></Setter.Value></Setter>
+ </Style>
+</ResourceDictionary>

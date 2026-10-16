@@ -33,8 +33,8 @@ public static class AuthenticationService
         if (!AuthValidation.IsGender(gender))
             throw new ArgumentException("Giới tính chỉ được chọn Nam hoặc Nữ.", nameof(gender));
         await SupabaseService.InitializeAsync();
-        // Thông tin cá nhân tạm giữ trong Auth metadata; chưa ghi sang bảng hồ sơ bệnh nhân.
-        // Không nhận role từ form/metadata. Trigger auth.users tạo user_accounts với role='patient'.
+        // Trigger trong database/003_patient_module.sql dùng metadata để tạo hồ sơ patients.
+        // Không nhận role từ form/metadata. Trigger tạo user_accounts với role='patient'.
         var session = await SupabaseService.Client.Auth.SignUp(email, password, new SignUpOptions
         {
             Data = new Dictionary<string, object>

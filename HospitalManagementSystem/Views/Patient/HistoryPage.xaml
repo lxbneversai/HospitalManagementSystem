@@ -1,0 +1,24 @@
+<UserControl x:Class="HospitalManagementSystem.Views.Patient.HistoryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Border Style="{StaticResource PatientCard}"><StackPanel>
+  <TextBlock Text="Hồ sơ bệnh án tổng quát" Style="{StaticResource PatientSection}"/>
+  <Border Background="#F5F9FF" CornerRadius="8" Padding="18" Margin="0,0,0,24"><StackPanel>
+   <TextBlock x:Name="PatientText" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+   <TextBlock x:Name="HistoryText" TextWrapping="Wrap" Foreground="#71869C" FontSize="13" Margin="0,10,0,0"/>
+  </StackPanel></Border>
+  <DockPanel Margin="0,0,0,18"><ComboBox DockPanel.Dock="Right" x:Name="SpecialtyInput" Style="{StaticResource PatientSelect}" Width="230" SelectionChanged="Filter_Changed"/>
+   <TextBlock Text="Danh sách lịch sử khám" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+  <DataGrid x:Name="RecordsTable" Style="{StaticResource PatientTable}" MaxHeight="440" MouseDoubleClick="Table_DoubleClick">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Ngày khám" Binding="{Binding DateLabel}" Width="*"/>
+    <DataGridTextColumn Header="Bác sĩ" Binding="{Binding DoctorName}" Width="1.4*"/>
+    <DataGridTextColumn Header="Chuyên khoa" Binding="{Binding Specialty}" Width="1.2*"/>
+    <DataGridTemplateColumn Header="Thao tác" Width="*"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+     <Button Content="Xem chi tiết" Style="{StaticResource PatientSecondary}" FontSize="12" Padding="8,7" Click="Detail_Click"/>
+    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   </DataGrid.Columns>
+  </DataGrid>
+  <TextBlock x:Name="EmptyText" Text="Chưa có kết quả khám được hoàn tất." Foreground="#8293A5" HorizontalAlignment="Center" Margin="0,35" Visibility="Collapsed"/>
+  <TextBlock Text="Chỉ hiển thị bệnh án đã được bác sĩ hoàn tất. Hồ sơ nháp chưa được công bố." Foreground="#8293A5" FontSize="12" Margin="0,18,0,0" TextWrapping="Wrap"/>
+ </StackPanel></Border>
+</UserControl>

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using HospitalManagementSystem.Services;
 using HospitalManagementSystem.Views.Auth;
+using HospitalManagementSystem.Views.Patient;
 using Supabase.Gotrue;
 
 namespace HospitalManagementSystem;
@@ -36,8 +37,41 @@ public partial class MainWindow : Window
         AuthHost.Content = view;
     }
 
-    // Hiện thông tin phiên đăng nhập và tải vai trò/trạng thái tài khoản từ database.
-    private void ShowAuthenticated(User user)
+    // Chỉ mở module Bệnh nhân sau khi đã tải vai trò thật và kiểm tra trạng thái khóa.
+    private async void ShowAuthenticated(User user)
+    {
+        AuthHost.Content = new TextBlock
+        {
+            Text = "Đang tải tài khoản...", FontSize = 22,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+        };
+        try
+        {
+            var account = await UserAccountService.Default.GetCurrentAsync();
+            if (account.IsLocked)
+            {
+                await SupabaseService.Client.Auth.SignOut(Supabase.Gotrue.Constants.SignOutScope.Local);
+                ShowLogin(user.Email ?? "", "Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên.");
+                return;
+            }
+            if (account.Role == "patient")
+            {
+                var view = new PatientShell();
+                view.SignedOut += () => ShowLogin();
+                AuthHost.Content = view;
+                return;
+            }
+            ShowAccountSummary(user);
+        }
+        catch (Exception)
+        {
+            // Giữ màn tra cứu/lỗi cấu hình và nút đăng xuất nếu chưa đọc được account.
+            ShowAccountSummary(user);
+        }
+    }
+
+    // Các module bác sĩ/lễ tân/admin vẫn giữ màn thông tin tài khoản hiện có.
+    private void ShowAccountSummary(User user)
     {
         // Sau Auth, chỉ đọc role/trạng thái từ public.user_accounts bằng cùng access token.
         var panel = new StackPanel { MaxWidth = 500, Margin = new Thickness(32) };

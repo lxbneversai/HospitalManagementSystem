@@ -8,6 +8,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- Nạp màu sắc và kiểu điều khiển dùng chung cho các màn hình xác thực. -->
                 <ResourceDictionary Source="Views/Auth/AuthStyles.xaml" />
+                <ResourceDictionary Source="Views/Patient/PatientStyles.xaml" />
+                <ResourceDictionary Source="Views/Patient/PatientArtwork.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -1,6 +1,6 @@
 # Kết nối bảng tài khoản
 
-Phần này chỉ dùng `public.user_accounts`, gồm `id`, `role`, `is_locked`, `created_at`. Không tạo bảng mới hoặc truy cập các bảng nghiệp vụ khác.
+Tài liệu này mô tả phần tài khoản dùng `public.user_accounts`, gồm `id`, `role`, `is_locked`, `created_at`. Module Bệnh nhân bổ sung sử dụng script `003_patient_module.sql`; xem [hướng dẫn module Bệnh nhân](../PATIENT_MODULE.md) trước khi cài hoặc chạy lại các script.
 
 ## Cài đặt trên Supabase
 
@@ -20,7 +20,7 @@ Nếu database đã có trigger khác trên `auth.users` cũng thêm `user_accou
 
 - `Models/UserAccount.cs`: ánh xạ đúng 4 cột. UUID dùng `Guid`, TIMESTAMPTZ dùng `DateTimeOffset?`.
 - `Service/Database/SupabaseService.cs`: khởi tạo một client dùng chung cho Auth và Data API.
-- `Service/Auth/AuthenticationService.cs`: đăng ký/đăng nhập qua Supabase Auth. Các thông tin cá nhân trên form hiện giữ trong Auth metadata; chưa ghi sang bảng hồ sơ bệnh nhân.
+- `Service/Auth/AuthenticationService.cs`: đăng ký/đăng nhập qua Supabase Auth. Thông tin cá nhân được gửi trong Auth metadata; sau khi cài script `003`, trigger dùng metadata để tạo hồ sơ `patients` trong cùng transaction đăng ký.
 - `Service/Auth/PasswordRecoveryService.cs`: khôi phục mật khẩu bằng email OTP; xem [cấu hình và ghi chú xử lý](password-recovery.md).
 - `Service/Accounts/UserAccountService.cs`: chỉ đọc tài khoản có `id` bằng Auth user đang đăng nhập. App không tự INSERT hay UPDATE `user_accounts`.
 

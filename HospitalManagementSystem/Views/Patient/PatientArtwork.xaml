@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <!-- Tái sử dụng minh họa trong tài liệu giao diện; tên người dùng vẫn lấy từ hồ sơ. -->
+ <BitmapImage x:Key="HomeReferenceBitmap" UriSource="/HospitalManagementSystem;component/Assets/Patient/HomeReference.png"/>
+ <CroppedBitmap x:Key="PatientLogoArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="28,19,51,52"/>
+ <CroppedBitmap x:Key="PatientAvatarArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="1386,14,55,56"/>
+ <CroppedBitmap x:Key="PatientHospitalArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="1160,132,454,201"/>
+ <CroppedBitmap x:Key="PatientProfileArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="355,383,90,91"/>
+ <CroppedBitmap x:Key="PatientBookingArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="679,383,91,91"/>
+ <CroppedBitmap x:Key="PatientAppointmentsArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="1003,383,91,91"/>
+ <CroppedBitmap x:Key="PatientHistoryArtwork" Source="{StaticResource HomeReferenceBitmap}" SourceRect="1326,383,91,91"/>
+</ResourceDictionary>
