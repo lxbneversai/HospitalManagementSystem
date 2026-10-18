@@ -1,1 +1,143 @@
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><Grid /></UserControl>
+<UserControl x:Class="HospitalManagementSystem.Views.Receptionist.CancelAppointmentsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="1020"
+             d:DesignHeight="700"
+             d:Background="#F4F8FD"
+             FontFamily="Segoe UI">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
+                <ResourceDictionary Source="/Views/Auth/AuthStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Style nút Hủy viền đỏ hồng, nền hồng phấn nhạt giống ảnh mẫu -->
+            <Style x:Key="ReceptionistCancelActionButton" TargetType="Button">
+                <Setter Property="Background" Value="#FFF8F8"/>
+                <Setter Property="Foreground" Value="#B42318"/>
+                <Setter Property="BorderBrush" Value="#E6A8A8"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="MinWidth" Value="94"/>
+                <Setter Property="Padding" Value="18,7"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="BtnBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="7"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="BtnBorder" Property="Background" Value="#FEE4E2"/>
+                                    <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#D97777"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.5"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource PatientCard}">
+        <StackPanel>
+            <!-- Tiêu đề Card + Đường kẻ ngang -->
+            <TextBlock Text="Danh sách lịch khám"
+                       FontSize="17"
+                       FontWeight="Bold"
+                       Foreground="#17334F"
+                       Margin="0,0,0,14"/>
+            <Border Height="1" Background="#E7EEF6" Margin="0,0,0,18"/>
+
+            <!-- Thanh tìm kiếm -->
+            <Grid Margin="0,0,0,12">
+                <TextBox x:Name="SearchInput"
+                         Tag="Tìm theo mã lịch hẹn, tên bệnh nhân hoặc số điện thoại"
+                         Style="{StaticResource PatientInput}"
+                         Padding="40,10,12,10"
+                         TextChanged="Search_Changed"
+                         MaxLength="120"/>
+                <Canvas Width="18" Height="18"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Margin="14,0,0,0"
+                        IsHitTestVisible="False">
+                    <Ellipse Width="12" Height="12" Canvas.Left="1" Canvas.Top="1"
+                             Stroke="#64748B" StrokeThickness="1.8"/>
+                    <Line X1="11" Y1="11" X2="16" Y2="16"
+                          Stroke="#64748B" StrokeThickness="1.8"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Canvas>
+            </Grid>
+
+            <!-- Ghi chú trạng thái có thể hủy -->
+            <TextBlock Text="Trạng thái có thể hủy: Chờ xác nhận hoặc Đã xác nhận"
+                       Foreground="#61768D"
+                       FontSize="12.5"
+                       Margin="2,0,0,14"/>
+
+            <!-- Bảng danh sách lịch khám có thể hủy (7 cột) -->
+            <DataGrid x:Name="CancellableTable"
+                      Style="{StaticResource PatientTable}"
+                      MaxHeight="420"
+                      MouseDoubleClick="Table_DoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Mã lịch hẹn" Binding="{Binding Code}" Width="1.05*"/>
+                    <DataGridTextColumn Header="Bệnh nhân" Binding="{Binding PatientName}" Width="1.35*"/>
+                    <DataGridTextColumn Header="Bác sĩ" Binding="{Binding DoctorName}" Width="1.35*"/>
+                    <DataGridTextColumn Header="Ngày khám" Binding="{Binding DateLabel}" Width="1.05*"/>
+                    <DataGridTextColumn Header="Giờ khám" Binding="{Binding TimeLabel}" Width="0.85*"/>
+                    <DataGridTextColumn Header="Trạng thái" Binding="{Binding StatusLabel}" Width="1.15*"/>
+
+                    <!-- Cột Thao tác -->
+                    <DataGridTemplateColumn Header="Thao tác" Width="1.15*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Hủy"
+                                        Style="{StaticResource ReceptionistCancelActionButton}"
+                                        HorizontalAlignment="Left"
+                                        Click="Cancel_Click"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock x:Name="EmptyText"
+                       Text="Hiện không có lịch khám nào ở trạng thái có thể hủy."
+                       Foreground="#8293A5"
+                       HorizontalAlignment="Center"
+                       Margin="0,35"
+                       Visibility="Collapsed"
+                       TextWrapping="Wrap"/>
+
+            <!-- Đường kẻ mảnh + 2 dòng ghi chú dưới bảng -->
+            <Border Height="1" Background="#E7EEF6" Margin="0,18,0,14"/>
+            <TextBlock Text="Khi nhấn Hủy, lễ tân phải nhập lý do và xác nhận hủy lịch khám."
+                       Foreground="#61768D"
+                       FontSize="12.5"
+                       Margin="2,0,0,4"
+                       TextWrapping="Wrap"/>
+            <TextBlock Text="Dấu &quot;—&quot; chỉ là dữ liệu giữ chỗ, không phải lịch khám thực tế."
+                       Foreground="#61768D"
+                       FontSize="12.5"
+                       Margin="2,0,0,0"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</UserControl>

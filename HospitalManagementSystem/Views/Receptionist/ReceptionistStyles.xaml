@@ -1,1 +1,189 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" />
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
+        <ResourceDictionary Source="/Views/Auth/AuthStyles.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Màu thông báo trạng thái -->
+    <SolidColorBrush x:Key="SuccessBrush" Color="#157347"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#B42318"/>
+
+    <!-- Các Style cơ bản đồng bộ với PatientStyles -->
+    <Style x:Key="ReceptionistCard" TargetType="Border" BasedOn="{StaticResource PatientCard}"/>
+    <Style x:Key="ReceptionistSection" TargetType="TextBlock" BasedOn="{StaticResource PatientSection}"/>
+    <Style x:Key="ReceptionistLabel" TargetType="TextBlock" BasedOn="{StaticResource PatientLabel}"/>
+    <Style x:Key="ReceptionistInput" TargetType="TextBox" BasedOn="{StaticResource PatientInput}"/>
+    <Style x:Key="ReceptionistSelect" TargetType="ComboBox" BasedOn="{StaticResource PatientSelect}"/>
+    <Style x:Key="ReceptionistSecondary" TargetType="Button" BasedOn="{StaticResource PatientSecondary}"/>
+    <Style x:Key="ReceptionistTable" TargetType="DataGrid" BasedOn="{StaticResource PatientTable}"/>
+
+    <!-- Style cho các nút menu trên Sidebar của ReceptionistShell -->
+    <Style x:Key="SidebarMenuButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#25334A"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="4,0,0,0"/>
+        <Setter Property="Height" Value="46"/>
+        <Setter Property="Margin" Value="0,3"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="MenuBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="MenuBorder" Property="Background" Value="#EDF5FF"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Style cho 4 thẻ chức năng trên Trang chủ lễ tân -->
+    <Style x:Key="ReceptionistActionCard" TargetType="Button">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="BorderBrush" Value="#E2ECF6"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="20,20,20,18"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="CardBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="12"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="CardBorder" Property="BorderBrush" Value="#8AB8E6"/>
+                            <Setter TargetName="CardBorder" Property="Background" Value="#FAFCFF"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Style nút "Xem chi tiết" nền xanh nhạt (dùng ở Quản lý bệnh nhân) -->
+    <Style x:Key="ReceptionistSoftActionButton" TargetType="Button">
+        <Setter Property="Background" Value="#EAF2FD"/>
+        <Setter Property="Foreground" Value="#2563EB"/>
+        <Setter Property="BorderBrush" Value="#D6E6FB"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="18,7"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="BtnBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="7"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#DCEBFA"/>
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#B9D5F8"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Style nút "Xem chi tiết" viền xanh nền trắng (dùng ở Xác nhận & Tra cứu lịch khám) -->
+    <Style x:Key="ReceptionistOutlineDetailButton" TargetType="Button">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="#2563EB"/>
+        <Setter Property="BorderBrush" Value="#B9D5F8"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="18,7"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="BtnBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="7"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#EDF5FF"/>
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#8AB8E6"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Style nút "Hủy" viền đỏ hồng nền hồng nhạt (dùng ở Hủy lịch khám) -->
+    <Style x:Key="ReceptionistCancelActionButton" TargetType="Button">
+        <Setter Property="Background" Value="#FFF8F8"/>
+        <Setter Property="Foreground" Value="#B42318"/>
+        <Setter Property="BorderBrush" Value="#E6A8A8"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="MinWidth" Value="94"/>
+        <Setter Property="Padding" Value="18,7"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="BtnBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="7"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#FEE4E2"/>
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#D97777"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>
