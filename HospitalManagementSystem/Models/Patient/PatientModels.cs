@@ -27,7 +27,7 @@ public sealed class PatientDoctor
 public sealed class AvailableSlot
 {
     [JsonPropertyName("slot_time")] public TimeSpan Time { get; set; }
-    public string Label => Time.ToString(@"hh\:mm");
+    public string Label => $"{Time:hh\\:mm}–{Time.Add(TimeSpan.FromMinutes(30)):hh\\:mm}";
 }
 
 public sealed class PatientAppointment

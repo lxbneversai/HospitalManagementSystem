@@ -4,11 +4,13 @@ Tài liệu này mô tả phần tài khoản dùng `public.user_accounts`, gồ
 
 ## Cài đặt trên Supabase
 
-1. Mở project Supabase đã có bảng `user_accounts` theo tài liệu.
+1. Mở project Supabase đã có các bảng trong `Hospital_Database_Nhom13.docx`, gồm `user_accounts`, `doctors`, `doctor_schedules`, `appointments`, `patients`, `medical_records` và `audit_logs`.
 2. Chạy `database/001_client_access.sql` trong **SQL Editor** bằng tài khoản quản trị. Script chỉ cấu hình bảng tài khoản, quyền đọc và trigger đăng ký. Nếu bảng có policy riêng của nhóm, script dừng để nhóm hợp nhất quyền trước.
    Để kiểm tra email trước khi gửi OTP quên mật khẩu, chạy thêm `database/002_password_recovery.sql`; xem [hướng dẫn khôi phục mật khẩu](password-recovery.md).
 3. Chạy app, đăng ký rồi xác nhận email nếu được yêu cầu. Trong **Table Editor → user_accounts**, dòng mới phải có `id` trùng Auth user, `role = patient`, `is_locked = false` và `created_at` do database sinh.
 4. Đăng nhập: app đọc tài khoản đó và hiển thị **Vai trò: Bệnh nhân**, **Trạng thái: Đang hoạt động**. Nút **Tải lại tài khoản** đọc lại từ database.
+
+5. Với tài khoản bác sĩ đã được quản trị viên gán `role = doctor` và liên kết `doctors.user_id` với `auth.users.id`, chạy `database/004_doctor_module.sql` sau script `003`. Tài khoản bác sĩ chỉ đọc lịch khám được phân công; các thao tác hồ sơ bệnh án và cập nhật liên hệ bệnh nhân được ghi vào `audit_logs`.
 
 Trigger chạy ngay khi Supabase Auth tạo user, kể cả khi chưa có session vì đang chờ xác nhận email. `role` và `is_locked` được gán cố định trên server, không lấy từ form hoặc Auth metadata. Thêm account và tạo Auth user nằm trong cùng transaction. Nếu trigger lỗi, việc đăng ký cũng bị rollback; kiểm tra SQL/Database logs khi Auth báo lỗi lưu user.
 

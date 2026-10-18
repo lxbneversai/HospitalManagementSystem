@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using HospitalManagementSystem.Services;
 using HospitalManagementSystem.Views.Auth;
 using HospitalManagementSystem.Views.Patient;
+using HospitalManagementSystem.Views.Doctor;
 using Supabase.Gotrue;
 
 namespace HospitalManagementSystem;
@@ -37,7 +38,7 @@ public partial class MainWindow : Window
         AuthHost.Content = view;
     }
 
-    // Chỉ mở module Bệnh nhân sau khi đã tải vai trò thật và kiểm tra trạng thái khóa.
+    // Chỉ mở module theo vai trò thật sau khi kiểm tra trạng thái khóa.
     private async void ShowAuthenticated(User user)
     {
         AuthHost.Content = new TextBlock
@@ -57,6 +58,13 @@ public partial class MainWindow : Window
             if (account.Role == "patient")
             {
                 var view = new PatientShell();
+                view.SignedOut += () => ShowLogin();
+                AuthHost.Content = view;
+                return;
+            }
+            if (account.Role == "doctor")
+            {
+                var view = new DoctorShell();
                 view.SignedOut += () => ShowLogin();
                 AuthHost.Content = view;
                 return;
