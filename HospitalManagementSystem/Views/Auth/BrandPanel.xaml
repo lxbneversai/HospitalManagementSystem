@@ -8,10 +8,7 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
             <!-- Biểu tượng y tế, tên hệ thống và câu giới thiệu dùng chung cho hai màn hình. -->
             <StackPanel Margin="12,0,0,20">
-                <Border Background="#D7EFFC" CornerRadius="18" Width="60" Height="60" HorizontalAlignment="Left" Margin="0,0,0,24">
-                    <Path Data="M 22,6 L 32,6 L 32,22 L 48,22 L 48,32 L 32,32 L 32,48 L 22,48 L 22,32 L 6,32 L 6,22 L 22,22 Z"
-                          Fill="#238BC4" Width="38" Height="38" Stretch="Uniform" />
-                </Border>
+                <ContentControl Style="{StaticResource HospitalLogo}" HorizontalAlignment="Left" Margin="0,0,0,24" />
                 <TextBlock Text="HỆ THỐNG QUẢN LÝ&#10;BỆNH VIỆN" FontSize="30" FontWeight="Bold" Foreground="#205B94" TextWrapping="Wrap" LineHeight="40" />
                 <TextBlock Text="Quản lý hiệu quả - Chăm sóc tốt hơn" FontSize="17" Foreground="{StaticResource MutedBrush}" Margin="0,14,0,0" TextWrapping="Wrap" />
             </StackPanel>

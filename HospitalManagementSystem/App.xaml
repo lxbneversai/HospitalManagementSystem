@@ -6,6 +6,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Views/Shared/Branding.xaml" />
                 <!-- Nạp màu sắc và kiểu điều khiển dùng chung cho các màn hình xác thực. -->
                 <ResourceDictionary Source="Views/Auth/AuthStyles.xaml" />
                 <ResourceDictionary Source="Views/Patient/PatientStyles.xaml" />

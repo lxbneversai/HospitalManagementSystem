@@ -30,7 +30,7 @@
    <DockPanel>
     <Grid DockPanel.Dock="Top" Height="67" Margin="22,0,12,22">
      <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Image Source="{StaticResource PatientLogoArtwork}" Width="40" Height="41" VerticalAlignment="Center"/>
+     <ContentControl Style="{StaticResource HospitalLogo}" Width="40" Height="40"/>
      <TextBlock Grid.Column="2" Text="Hệ thống&#10;Quản lý bệnh viện" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" LineHeight="20"/>
     </Grid>
     <Border DockPanel.Dock="Bottom" BorderBrush="#DDEAF6" BorderThickness="0,1,0,0" Margin="12,0,12,18" Padding="0,10,0,0">
