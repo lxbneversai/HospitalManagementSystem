@@ -121,7 +121,7 @@
    <DockPanel>
     <Grid DockPanel.Dock="Top" Height="66" Margin="14,0,10,18">
      <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-     <Border Width="40" Height="40" CornerRadius="9" Background="#1378E8" VerticalAlignment="Center"><TextBlock Text="✚" Foreground="White" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+     <ContentControl Style="{StaticResource HospitalLogo}" Width="40" Height="40"/>
      <TextBlock Grid.Column="2" Text="Hệ thống&#10;Quản lý bệnh viện" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" LineHeight="19"/>
     </Grid>
     <Border DockPanel.Dock="Bottom" BorderBrush="#DDEAF6" BorderThickness="0,1,0,0" Margin="12,0,12,18" Padding="0,10,0,0">
