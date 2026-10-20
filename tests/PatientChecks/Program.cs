@@ -61,7 +61,7 @@ internal static class Program
         Check(handler.Requests.Count==count,"Các dữ liệu sai không gửi yêu cầu HTTP");
         var doctors=await service.GetDoctorsAsync();
         var slots=await service.GetSlotsAsync(doctors[0].Id,HospitalClock.Today.AddDays(1));
-        Check(slots[0].Time==TimeSpan.FromHours(8.5)&&slots[0].Label=="08:30","Đọc giờ khám không bị chuyển múi giờ");
+        Check(slots[0].Time==TimeSpan.FromHours(8.5)&&slots[0].Label=="08:30–09:00","Đọc đúng giờ khám và nhãn khung 30 phút");
         await service.BookAsync(doctors[0].Id,HospitalClock.Today.AddDays(1),slots[0].Time," Khám định kỳ ");
         using(var body=JsonDocument.Parse(handler.Requests[^1].Body!))
         {

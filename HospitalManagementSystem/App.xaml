@@ -1,4 +1,4 @@
-﻿<Application x:Class="HospitalManagementSystem.App"
+<Application x:Class="HospitalManagementSystem.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:HospitalManagementSystem"
@@ -9,6 +9,7 @@
                 <ResourceDictionary Source="Views/Shared/Branding.xaml" />
                 <!-- Nạp màu sắc và kiểu điều khiển dùng chung cho các màn hình xác thực. -->
                 <ResourceDictionary Source="Views/Auth/AuthStyles.xaml" />
+                <ResourceDictionary Source="Views/Shared/WorkspaceStyles.xaml" />
                 <ResourceDictionary Source="Views/Patient/PatientStyles.xaml" />
                 <ResourceDictionary Source="Views/Patient/PatientArtwork.xaml" />
             </ResourceDictionary.MergedDictionaries>

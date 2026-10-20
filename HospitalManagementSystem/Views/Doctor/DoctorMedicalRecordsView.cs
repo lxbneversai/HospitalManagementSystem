@@ -17,7 +17,7 @@ public partial class DoctorShell
 {
     private async Task<UIElement> BuildCreateRecordAsync()
     {
-        var root = new StackPanel(); var card = Card(); card.CornerRadius = new CornerRadius(8); card.Padding = new Thickness(18); root.Children.Add(card);
+        var root = new StackPanel(); var card = Card(); root.Children.Add(card);
         var body = new StackPanel(); card.Child = body;
         var selectionTitle = Section("Thông tin bệnh nhân và lần khám"); selectionTitle.Margin = new Thickness(0, 0, 0, 12); body.Children.Add(selectionTitle);
         var selectors = new Grid { Margin = new Thickness(0, 0, 0, 10) };
@@ -61,7 +61,7 @@ public partial class DoctorShell
     private async Task<UIElement> BuildUpdateRecordsAsync()
     {
         var root = new StackPanel();
-        var card = Card(); card.CornerRadius = new CornerRadius(14); card.Padding = new Thickness(26); root.Children.Add(card);
+        var card = Card(); root.Children.Add(card);
         var body = new StackPanel(); card.Child = body;
         body.Children.Add(Section("Danh sách hồ sơ bệnh án"));
 
@@ -128,7 +128,7 @@ public partial class DoctorShell
         if (_selectedRecord is not DoctorRecord record)
             return new TextBlock { Text = "Không tìm thấy hồ sơ. Hãy quay lại danh sách.", Foreground = new SolidColorBrush(Color.FromRgb(111, 134, 160)) };
 
-        var card = Card(); card.CornerRadius = new CornerRadius(14); card.Padding = new Thickness(26);
+        var card = Card();
         var body = new StackPanel(); card.Child = body;
         body.Children.Add(Section("Thông tin hồ sơ bệnh án"));
         var fields = new Grid();
@@ -169,7 +169,7 @@ public partial class DoctorShell
 
     private async Task<UIElement> BuildRecordSearchAsync()
     {
-        var root = new StackPanel(); var card = Card(); card.CornerRadius = new CornerRadius(14); card.Padding = new Thickness(26); root.Children.Add(card);
+        var root = new StackPanel(); var card = Card(); root.Children.Add(card);
         var body = new StackPanel(); card.Child = body; body.Children.Add(Section("Tìm kiếm hồ sơ bệnh án"));
         var search = new TextBox { Tag = "⌕   Nhập tên, mã bệnh nhân hoặc mã hồ sơ", Style = (Style)FindResource("DoctorInput"), MaxLength = 120 };
         var grid = MakeGrid();
@@ -217,7 +217,7 @@ public partial class DoctorShell
     {
         if (_selectedRecord is not DoctorRecord record)
             return new TextBlock { Text = "Không tìm thấy hồ sơ. Hãy quay lại danh sách tra cứu.", Foreground = new SolidColorBrush(Color.FromRgb(111, 134, 160)) };
-        var card = Card(); card.CornerRadius = new CornerRadius(14); card.Padding = new Thickness(26);
+        var card = Card();
         var body = new StackPanel(); card.Child = body; body.Children.Add(Section("Thông tin hồ sơ bệnh án"));
         var fields = new Grid();
         fields.ColumnDefinitions.Add(new ColumnDefinition()); fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) }); fields.ColumnDefinitions.Add(new ColumnDefinition());

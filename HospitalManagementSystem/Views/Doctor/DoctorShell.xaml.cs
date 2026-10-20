@@ -64,13 +64,15 @@ public partial class DoctorShell : UserControl
             "record-detail" => BuildRecordDetail(),
             _ => BuildHome()
         };
+        PageTitle.Visibility = PageSubtitle.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
+        ReloadButton.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
+        Workspace.ScrollToTop();
         foreach (Button button in NavigationPanel.Children)
         {
             bool active = button.Uid == (route == "appointment-detail" ? "appointments" : route == "patient-detail" ? "patients" : route == "update-detail" ? "update" : route == "record-detail" ? "records" : route);
-            button.Background = active ? new SolidColorBrush(Color.FromRgb(225, 240, 255)) : Brushes.Transparent;
-            button.Foreground = active ? new SolidColorBrush(Color.FromRgb(0, 112, 220)) : new SolidColorBrush(Color.FromRgb(37, 51, 74));
-            button.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(0, 112, 220)) : Brushes.Transparent;
-            button.HorizontalContentAlignment = HorizontalAlignment.Left; button.Padding = new Thickness(14, 11, 8, 11); button.Margin = new Thickness(0, 3, 0, 3);
+            button.Background = active ? (Brush)FindResource("WorkspaceSelectionBrush") : Brushes.Transparent;
+            button.Foreground = (Brush)FindResource(active ? "WorkspaceAccentBrush" : "WorkspaceNavTextBrush");
+            button.BorderBrush = active ? (Brush)FindResource("WorkspaceAccentBrush") : Brushes.Transparent;
         }
     });
 
@@ -85,8 +87,8 @@ public partial class DoctorShell : UserControl
     private void Notify(string message, bool success = true)
     { StatusText.Text = message; StatusText.Foreground = success ? new SolidColorBrush(Color.FromRgb(35, 124, 83)) : new SolidColorBrush(Color.FromRgb(180, 55, 55)); StatusBar.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible; }
 
-    private static Border Card() => new() { Background = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(219, 232, 247)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(24), Margin = new Thickness(0, 0, 0, 14) };
-    private static TextBlock Section(string text) => new() { Text = text, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(24, 53, 88)), Margin = new Thickness(0, 0, 0, 16) };
+    private static Border Card() => new() { Style = (Style)Application.Current.FindResource("WorkspaceCard"), Margin = new Thickness(0, 0, 0, 14) };
+    private static TextBlock Section(string text) => new() { Text = text, Style = (Style)Application.Current.FindResource("WorkspaceSection") };
     private static void AddDetail(Panel panel, string label, string? value)
     { panel.Children.Add(new TextBlock { Text = label, Foreground = new SolidColorBrush(Color.FromRgb(91, 116, 147)), Margin = new Thickness(0, 7, 0, 3) }); panel.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(value) ? "—" : value, TextWrapping = TextWrapping.Wrap, FontSize = 15 }); }
     private TextBox Field(Panel panel, string label, string? value, bool multiline = false)
@@ -104,20 +106,15 @@ public partial class DoctorShell : UserControl
     }
     private DataGrid MakeGrid() => new()
     {
-        AutoGenerateColumns = false, IsReadOnly = true, CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Single,
-        HeadersVisibility = DataGridHeadersVisibility.Column, MinHeight = 220, MaxHeight = 430, Margin = new Thickness(0, 0, 0, 8),
-        GridLinesVisibility = DataGridGridLinesVisibility.Horizontal, HorizontalGridLinesBrush = new SolidColorBrush(Color.FromRgb(227, 236, 247)),
-        ColumnHeaderStyle = (Style)FindResource("DoctorGridHeader"), CellStyle = (Style)FindResource("DoctorGridCell"),
-        RowStyle = (Style)FindResource("DoctorGridRow"), BorderBrush = new SolidColorBrush(Color.FromRgb(220, 232, 246)), BorderThickness = new Thickness(1)
+        Style = (Style)FindResource("WorkspaceTable"), MinHeight = 220, MaxHeight = 430,
+        Margin = new Thickness(0, 0, 0, 8)
     };
     private static void AddColumn(DataGrid grid, string title, string path, double width) => grid.Columns.Add(new DataGridTextColumn { Header = title, Binding = new Binding(path), Width = width });
     private Button Button(string label, Action action, bool primary = false)
     {
-        var b = new Button { Content = label, Padding = new Thickness(18, 10, 18, 10), Margin = new Thickness(0, 6, 8, 6), MinHeight = 40,
-            Background = primary ? new SolidColorBrush(Color.FromRgb(21, 111, 224)) : Brushes.White,
-            Foreground = primary ? Brushes.White : new SolidColorBrush(Color.FromRgb(21, 111, 224)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(21, 111, 224)), BorderThickness = new Thickness(1), Cursor = Cursors.Hand,
-            Template = (ControlTemplate)FindResource("DoctorActionButton") };
+        var b = new Button { Content = label, Padding = new Thickness(18, 10, 18, 10),
+            Margin = new Thickness(0, 6, 8, 6), MinHeight = 43, FontSize = 14,
+            Style = (Style)FindResource(primary ? "PrimaryButton" : "WorkspaceSecondary") };
         b.Click += (_, _) => action(); return b;
     }
     private TextBox Field(Panel panel, string label, string? value) => Field(panel, label, value, false);

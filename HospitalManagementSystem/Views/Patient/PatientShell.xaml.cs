@@ -51,13 +51,13 @@ public partial class PatientShell : UserControl
         PageHost.Content = page;
         PageTitle.Visibility = PageSubtitle.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
         ReloadButton.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
-        PageScroller.ScrollToTop();
+        Workspace.ScrollToTop();
         foreach (Button button in NavigationPanel.Children)
         {
             var active = (string)button.Tag == route;
-            button.Background = active ? new SolidColorBrush(Color.FromRgb(221,238,255)) : Brushes.Transparent;
-            button.Foreground = active ? new SolidColorBrush(Color.FromRgb(0,123,255)) : new SolidColorBrush(Color.FromRgb(37,51,74));
-            button.BorderBrush = active ? new SolidColorBrush(Color.FromRgb(0,123,255)) : Brushes.Transparent;
+            button.Background = active ? (Brush)FindResource("WorkspaceSelectionBrush") : Brushes.Transparent;
+            button.Foreground = (Brush)FindResource(active ? "WorkspaceAccentBrush" : "WorkspaceNavTextBrush");
+            button.BorderBrush = active ? (Brush)FindResource("WorkspaceAccentBrush") : Brushes.Transparent;
             button.FontWeight = FontWeights.Normal;
         }
     });

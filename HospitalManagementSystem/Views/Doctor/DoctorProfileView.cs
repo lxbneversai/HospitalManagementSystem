@@ -20,7 +20,7 @@ public partial class DoctorShell
         var card = Card(); var body = new StackPanel(); card.Child = body;
         body.Children.Add(Section("Thông tin bác sĩ"));
         var identity = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
-        identity.Children.Add(new Border { Width = 52, Height = 52, CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromRgb(229, 240, 252)), Child = new TextBlock { Text = "♙", FontSize = 30, Foreground = new SolidColorBrush(Color.FromRgb(123, 151, 183)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
+        identity.Children.Add(new Image { Source = (ImageSource)FindResource("WorkspaceAvatar"), Width = 52, Height = 52 });
         var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
         name.Children.Add(new TextBlock { Text = _profile!.FullName, FontSize = 17, FontWeight = FontWeights.SemiBold }); name.Children.Add(new TextBlock { Text = "Bác sĩ", Foreground = new SolidColorBrush(Color.FromRgb(103, 130, 162)), Margin = new Thickness(0, 3, 0, 0) }); identity.Children.Add(name); body.Children.Add(identity);
         var fields = new Grid(); fields.ColumnDefinitions.Add(new ColumnDefinition()); fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) }); fields.ColumnDefinitions.Add(new ColumnDefinition());
