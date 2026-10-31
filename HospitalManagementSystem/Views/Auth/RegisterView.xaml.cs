@@ -37,10 +37,14 @@ public partial class RegisterView : UserControl
         birthDate = default;
         phone = AuthValidation.NormalizePhone(PhoneInput.Text);
         if (string.IsNullOrWhiteSpace(NameInput.Text)) return Invalid("Vui lòng nhập họ và tên.", NameInput);
-        // Đọc ngày theo văn hóa Việt Nam; loại ngày tương lai và ngày cách đây hơn 130 năm.
-        if (!DateTime.TryParse(BirthDateInput.Text, CultureInfo.GetCultureInfo("vi-VN"), DateTimeStyles.None, out birthDate)
-            || birthDate.Date > DateTime.Today || birthDate.Date < DateTime.Today.AddYears(-130))
-            return Invalid("Vui lòng nhập ngày sinh hợp lệ (dd/MM/yyyy), không lớn hơn hôm nay.", BirthDateInput);
+        // Đọc ngày theo văn hóa Việt Nam và báo riêng từng giới hạn ngày sinh.
+        if (!DateTime.TryParse(BirthDateInput.Text, CultureInfo.GetCultureInfo("vi-VN"), DateTimeStyles.None, out birthDate))
+            return Invalid("Vui lòng nhập ngày sinh hợp lệ theo định dạng dd/MM/yyyy.", BirthDateInput);
+        if (birthDate.Date > DateTime.Today)
+            return Invalid("Ngày sinh không được lớn hơn hôm nay.", BirthDateInput);
+        var earliestBirthDate = DateTime.Today.AddYears(-130);
+        if (birthDate.Date < earliestBirthDate)
+            return Invalid($"Tuổi đăng ký tối đa là 130 năm. Vui lòng nhập ngày sinh từ {earliestBirthDate:dd/MM/yyyy} trở đi.", BirthDateInput);
         if (GenderInput.SelectedItem is not ComboBoxItem selectedGender
             || !AuthValidation.IsGender(selectedGender.Content?.ToString()))
             return Invalid("Vui lòng chọn giới tính Nam hoặc Nữ.", GenderInput);
