@@ -15,7 +15,7 @@ namespace HospitalManagementSystem.Services
 
         // Publishable key dùng cho ứng dụng WPF. Quyền dữ liệu được kiểm soát bằng Auth + RLS.
         // Không thay bằng secret/service_role key. Có thể đổi project qua biến môi trường.
-        public static Client Client { get; } =
+        public static Client Client { get; private set; } =
             new Client(
                 ProjectUrl,
                 PublishableKey,
@@ -43,6 +43,13 @@ namespace HospitalManagementSystem.Services
                 _initialized = true;
             }
             finally { InitializationLock.Release(); }
+        }
+
+        // Thay client bằng client HTTP giả trong NUnit; production vẫn dùng cấu hình mặc định.
+        internal static void ConfigureForTests(Client testClient)
+        {
+            Client = testClient ?? throw new ArgumentNullException(nameof(testClient));
+            _initialized = true;
         }
     }
 }
