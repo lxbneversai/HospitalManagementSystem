@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using HospitalManagementSystem.Models.Patient;
 using HospitalManagementSystem.Models.Receptionist;
 using HospitalManagementSystem.Services;
@@ -18,7 +16,7 @@ public partial class PatientsPage : UserControl
     private List<ReceptionistPatient> _items = [];
     private bool _ready;
 
-    private static readonly string[] Genders = ["Nam", "Nữ", "Khác"];
+    private static readonly string[] Genders = ["Nam", "Nữ"];
 
     public PatientsPage()
     {
@@ -48,9 +46,9 @@ public partial class PatientsPage : UserControl
         var search = SearchInput.Text.Trim();
         var rows = _items.Where(p =>
             string.IsNullOrEmpty(search) ||
-            ContainsVi(p.FullName, search) ||
-            ContainsVi(p.Phone, search) ||
-            ContainsVi(p.CodeDisplay, search) ||
+            ReceptionistUi.Contains(p.FullName, search) ||
+            ReceptionistUi.MatchesPhone(p.Phone, search) ||
+            ReceptionistUi.Contains(p.CodeDisplay, search) ||
             p.Id.ToString().Contains(search, StringComparison.OrdinalIgnoreCase)
         ).ToList();
 
@@ -58,28 +56,13 @@ public partial class PatientsPage : UserControl
         EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = _items.Count == 0
             ? "Hệ thống chưa có hồ sơ bệnh nhân nào. Nhấn '+ Tạo bệnh nhân mới' để thêm."
-            : "Không tìm thấy bệnh nhân phù hợp với từ khóa tra cứu.";
+            : "Không tìm thấy bệnh nhân phù hợp. Bạn có thể tạo hồ sơ mới nếu đã đối chiếu số điện thoại.";
     }
-
-    private static bool ContainsVi(string? source, string keyword) =>
-        !string.IsNullOrEmpty(source) &&
-        CultureInfo.GetCultureInfo("vi-VN").CompareInfo.IndexOf(
-            source, keyword, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
     private void Detail_Click(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is ReceptionistPatient item)
             ShowDetail(item);
-    }
-
-    private void Table_DoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (e.OriginalSource is DependencyObject source &&
-            ItemsControl.ContainerFromElement(PatientsTable, source) is DataGridRow row &&
-            row.Item is ReceptionistPatient item)
-        {
-            ShowDetail(item);
-        }
     }
 
     private async void CreatePatient_Click(object sender, RoutedEventArgs e)
@@ -149,8 +132,11 @@ public partial class PatientsPage : UserControl
         dobPanel.Children.Add(new TextBlock { Text = "Ngày sinh *", Style = (Style)FindResource("PatientLabel"), Margin = new Thickness(0, 0, 0, 6) });
         var dobPicker = new DatePicker
         {
-            SelectedDate = existing?.DateOfBirth ?? new DateTime(1995, 1, 1),
+            SelectedDate = existing?.DateOfBirth,
+            DisplayDateStart = new DateTime(1900, 1, 1),
             DisplayDateEnd = HospitalClock.Today,
+            Language = System.Windows.Markup.XmlLanguage.GetLanguage("vi-VN"),
+            SelectedDateFormat = DatePickerFormat.Short,
             MinHeight = 44,
             FontSize = 14,
             VerticalContentAlignment = VerticalAlignment.Center
@@ -165,7 +151,7 @@ public partial class PatientsPage : UserControl
         {
             Style = (Style)FindResource("PatientSelect"),
             ItemsSource = Genders,
-            SelectedItem = existing is not null && Genders.Contains(existing.Gender) ? existing.Gender : Genders[0]
+            SelectedItem = existing?.Gender
         };
         genderPanel.Children.Add(genderBox);
         Grid.SetColumn(genderPanel, 2);
@@ -173,8 +159,10 @@ public partial class PatientsPage : UserControl
 
         body.Children.Add(dobGenderGrid);
 
-        var phoneBox = AddInput("Số điện thoại *", existing?.Phone, "Nhập số điện thoại liên hệ", 20);
-        var emailBox = AddInput("Email", existing?.Email, "Nhập địa chỉ email (không bắt buộc)", 150);
+        var search = AuthValidation.NormalizePhone(SearchInput.Text.Trim());
+        var phoneBox = AddInput("Số điện thoại *", existing?.Phone ?? (AuthValidation.IsPhone(search) ? search : null),
+            "Nhập số điện thoại liên hệ", 20);
+        var emailBox = AddInput("Email", existing?.Email, "Nhập địa chỉ email (không bắt buộc)", 254);
         var addressBox = AddInput("Địa chỉ", existing?.Address, "Nhập địa chỉ cư trú", 500);
         var historyBox = AddInput("Tiền sử bệnh ban đầu", existing?.MedicalHistory, "Nhập tiền sử bệnh (nếu có)", 1000, multiline: true);
 
@@ -185,8 +173,19 @@ public partial class PatientsPage : UserControl
             Margin = new Thickness(0, 12, 0, 0)
         };
         body.Children.Add(error);
+        dobPicker.DateValidationError += (_, args) =>
+        {
+            args.ThrowException = false;
+            dobPicker.SelectedDate = null;
+            error.Text = "Ngày sinh không hợp lệ. Vui lòng nhập theo dạng dd/MM/yyyy.";
+        };
+        dobPicker.SelectedDateChanged += (_, _) =>
+        {
+            error.Text = "";
+        };
 
         var saving = false;
+        ReceptionistPatient? savedPatient = null;
         var submit = ReceptionistUi.Button(isEdit ? "Lưu thay đổi" : "Tạo hồ sơ", () => { }, primary: true);
         submit.Click += async (_, _) =>
         {
@@ -202,16 +201,16 @@ public partial class PatientsPage : UserControl
             error.Text = "";
             try
             {
-                var gender = genderBox.SelectedItem as string ?? "Khác";
-                if (isEdit && existing is not null)
+                var gender = genderBox.SelectedItem as string ?? "";
+                if (existing is not null)
                 {
-                    await _shell.Service.UpdatePatientAsync(
+                    savedPatient = await _shell.Service.UpdatePatientAsync(
                         existing.Id, fullNameBox.Text, dob, gender,
                         phoneBox.Text, emailBox.Text, addressBox.Text, historyBox.Text);
                 }
                 else
                 {
-                    await _shell.Service.CreatePatientAsync(
+                    savedPatient = await _shell.Service.CreatePatientAsync(
                         fullNameBox.Text, dob, gender,
                         phoneBox.Text, emailBox.Text, addressBox.Text, historyBox.Text);
                 }
@@ -234,12 +233,23 @@ public partial class PatientsPage : UserControl
         body.Children.Add(ReceptionistUi.Button("Hủy", () => dialog.Close()));
         dialog.Closing += (_, args) => { if (saving) args.Cancel = true; };
 
-        if (dialog.ShowDialog() == true)
+        if (dialog.ShowDialog() == true && savedPatient is not null)
         {
             await _shell.RunAsync(async () =>
             {
-                await LoadAsync();
-                _shell.Notify(isEdit ? "Đã cập nhật hồ sơ bệnh nhân." : "Đã tạo hồ sơ bệnh nhân mới.");
+                var message = isEdit ? $"Đã cập nhật hồ sơ {savedPatient.CodeDisplay}."
+                    : $"Đã tạo hồ sơ {savedPatient.CodeDisplay}.";
+                try
+                {
+                    await LoadAsync();
+                    if (!PatientsTable.Items.Cast<ReceptionistPatient>().Any(item => item.Id == savedPatient.Id))
+                        SearchInput.Text = savedPatient.CodeDisplay;
+                    _shell.Notify(message);
+                }
+                catch (Exception ex)
+                {
+                    _shell.Notify($"{message} Chưa tải lại được danh sách. {ReceptionistErrors.GetMessage(ex)}", false);
+                }
             });
         }
     }

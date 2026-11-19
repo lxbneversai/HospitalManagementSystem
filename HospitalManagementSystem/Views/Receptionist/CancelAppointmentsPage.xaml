@@ -11,11 +11,6 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
-                <ResourceDictionary Source="/Views/Auth/AuthStyles.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-
             <!-- Style nút Hủy viền đỏ hồng, nền hồng phấn nhạt giống ảnh mẫu -->
             <Style x:Key="ReceptionistCancelActionButton" TargetType="Button">
                 <Setter Property="Background" Value="#FFF8F8"/>
@@ -85,18 +80,39 @@
                 </Canvas>
             </Grid>
 
-            <!-- Ghi chú trạng thái có thể hủy -->
-            <TextBlock Text="Trạng thái có thể hủy: Chờ xác nhận hoặc Đã xác nhận"
-                       Foreground="#61768D"
-                       FontSize="12.5"
-                       Margin="2,0,0,14"/>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="DoctorInput" Tag="Tên bác sĩ" AutomationProperties.Name="Tên bác sĩ"
+                         Style="{StaticResource PatientInput}" TextChanged="Search_Changed" MaxLength="120"/>
+                <TextBox Grid.Column="2" x:Name="DateInput" Tag="Ngày khám (dd/MM/yyyy)"
+                         AutomationProperties.Name="Ngày khám" Style="{StaticResource PatientInput}"
+                         TextChanged="Search_Changed" MaxLength="10"/>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Button x:Name="CancelSelectedButton" Content="Hủy lịch đã chọn"
+                        Style="{StaticResource ReceptionistCancelActionButton}" IsEnabled="False" Click="CancelSelected_Click"/>
+                <TextBlock x:Name="SelectionText" Margin="12,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
 
             <!-- Bảng danh sách lịch khám có thể hủy (7 cột) -->
             <DataGrid x:Name="CancellableTable"
                       Style="{StaticResource PatientTable}"
-                      MaxHeight="420"
-                      MouseDoubleClick="Table_DoubleClick">
+                      MaxHeight="420">
                 <DataGrid.Columns>
+                    <DataGridTemplateColumn Width="46">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding Code}" Click="Selection_Click"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Mã lịch hẹn" Binding="{Binding Code}" Width="1.05*"/>
                     <DataGridTextColumn Header="Bệnh nhân" Binding="{Binding PatientName}" Width="1.35*"/>
                     <DataGridTextColumn Header="Bác sĩ" Binding="{Binding DoctorName}" Width="1.35*"/>
@@ -132,11 +148,6 @@
                        Foreground="#61768D"
                        FontSize="12.5"
                        Margin="2,0,0,4"
-                       TextWrapping="Wrap"/>
-            <TextBlock Text="Dấu &quot;—&quot; chỉ là dữ liệu giữ chỗ, không phải lịch khám thực tế."
-                       Foreground="#61768D"
-                       FontSize="12.5"
-                       Margin="2,0,0,0"
                        TextWrapping="Wrap"/>
         </StackPanel>
     </Border>

@@ -12,11 +12,6 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
-                <ResourceDictionary Source="/Views/Auth/AuthStyles.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-
             <SolidColorBrush x:Key="SuccessBrush" Color="#157347"/>
             <SolidColorBrush x:Key="ErrorBrush" Color="#B42318"/>
 
@@ -284,4 +279,3 @@
         </Grid>
     </Grid>
 </UserControl>
-    

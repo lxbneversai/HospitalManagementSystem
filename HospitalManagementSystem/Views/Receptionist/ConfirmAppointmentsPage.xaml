@@ -11,11 +11,6 @@
 
 	<UserControl.Resources>
 		<ResourceDictionary>
-			<ResourceDictionary.MergedDictionaries>
-				<ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
-				<ResourceDictionary Source="/Views/Auth/AuthStyles.xaml"/>
-			</ResourceDictionary.MergedDictionaries>
-
 			<!-- Style nút Xem chi tiết viền xanh nhạt chữ xanh dương giống ảnh mẫu -->
 			<Style x:Key="ReceptionistOutlineDetailButton" TargetType="Button">
 				<Setter Property="Background" Value="White"/>
@@ -80,13 +75,26 @@
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
 				</Canvas>
 			</Grid>
+			<StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+				<Button x:Name="ConfirmSelectedButton" Content="Xác nhận lịch đã chọn"
+                        Style="{StaticResource PatientSecondary}" IsEnabled="False" Click="ConfirmSelected_Click"/>
+				<TextBlock x:Name="SelectionText" Margin="12,0,0,0" VerticalAlignment="Center"/>
+			</StackPanel>
 
 			<!-- Bảng danh sách lịch chờ xác nhận (7 cột) -->
 			<DataGrid x:Name="PendingTable"
                       Style="{StaticResource PatientTable}"
-                      MaxHeight="440"
-                      MouseDoubleClick="Table_DoubleClick">
+                      MaxHeight="440">
 				<DataGrid.Columns>
+					<DataGridTemplateColumn Width="46">
+						<DataGridTemplateColumn.CellTemplate>
+							<DataTemplate>
+								<CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding Code}" Click="Selection_Click"/>
+							</DataTemplate>
+						</DataGridTemplateColumn.CellTemplate>
+					</DataGridTemplateColumn>
 					<DataGridTextColumn Header="Mã lịch hẹn" Binding="{Binding Code}" Width="1.05*"/>
 					<DataGridTextColumn Header="Bệnh nhân" Binding="{Binding PatientName}" Width="1.35*"/>
 					<DataGridTextColumn Header="Bác sĩ" Binding="{Binding DoctorName}" Width="1.35*"/>
@@ -134,12 +142,6 @@
                        Visibility="Collapsed"
                        TextWrapping="Wrap"/>
 
-			<!-- Dòng ghi chú dưới bảng -->
-			<TextBlock Text="Dấu &quot;—&quot; là dữ liệu giữ chỗ, không phải lịch hẹn thực tế."
-                       Foreground="#61768D"
-                       FontSize="12.5"
-                       Margin="2,20,0,0"
-                       TextWrapping="Wrap"/>
 		</StackPanel>
 	</Border>
 </UserControl>

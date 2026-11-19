@@ -79,6 +79,12 @@ internal sealed class FakeSupabaseHandler : HttpMessageHandler
             return Json(HttpStatusCode.OK, RpcResponseOverride ?? """[{"id":"22222222-2222-4222-8222-222222222222","patient_id":"44444444-4444-4444-8444-444444444444","patient_code":"BN-TEST","patient_name":"Bệnh nhân Test","date_of_birth":"2000-01-01","gender":"Nam","phone":"0912345678","email":"patient@example.test","address":"","medical_history":"","appointment_date":"2026-11-05","appointment_time":"09:00:00","reason":"Khám định kỳ","status":"pending","cancellation_reason":null}]""");
         }
 
+        if (url.EndsWith("/rpc/hms_receptionist_appointments", StringComparison.Ordinal))
+            return Json(HttpStatusCode.OK, """[{"id":"22222222-2222-4222-8222-222222222222","appointment_date":"2026-11-05","appointment_time":"09:00:00","status":"confirmed","can_cancel":true}]""");
+
+        if (url.EndsWith("/rpc/hms_receptionist_change_appointments", StringComparison.Ordinal))
+            return Json(HttpStatusCode.OK, """[{"id":"22222222-2222-4222-8222-222222222222"}]""");
+
         return Json(HttpStatusCode.NotFound, "{}", request);
     }
 

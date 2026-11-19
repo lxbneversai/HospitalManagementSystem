@@ -41,8 +41,21 @@ public partial class ReceptionistShell : UserControl
             await NavigateAsync(route);
     }
 
-    private async void Reload_Click(object sender, RoutedEventArgs e) =>
-        await NavigateAsync(_route);
+    private async void Reload_Click(object sender, RoutedEventArgs e)
+    {
+        Func<Task>? load = PageHost.Content switch
+        {
+            PatientsPage patients => patients.LoadAsync,
+            AppointmentSearchPage search => search.LoadAsync,
+            ConfirmAppointmentsPage confirm => confirm.LoadAsync,
+            CancelAppointmentsPage cancel => cancel.LoadAsync,
+            _ => null
+        };
+        if (load is not null)
+            await RunAsync(load);
+        else
+            await NavigateAsync(_route);
+    }
 
     public Task NavigateAsync(string route) => RunAsync(async () =>
     {
@@ -127,16 +140,16 @@ public partial class ReceptionistShell : UserControl
         StatusBar.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    public async Task RunAsync(Func<Task> action)
+    public async Task RunAsync(Func<Task> action, bool showProgress = true)
     {
         if (_busy) return;
         _busy = true;
         NavigationPanel.IsEnabled = PageHost.IsEnabled = SignOutButton.IsEnabled = ReloadButton.IsEnabled = false;
-        Notify("Đang xử lý...");
+        if (showProgress) Notify("Đang xử lý...");
         try
         {
             await action();
-            if (StatusText.Text == "Đang xử lý...") Notify("");
+            if (showProgress && StatusText.Text == "Đang xử lý...") Notify("");
         }
         catch (Exception ex)
         {

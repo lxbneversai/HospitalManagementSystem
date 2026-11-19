@@ -11,11 +11,6 @@
 
 	<UserControl.Resources>
 		<ResourceDictionary>
-			<ResourceDictionary.MergedDictionaries>
-				<ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
-				<ResourceDictionary Source="/Views/Auth/AuthStyles.xaml"/>
-			</ResourceDictionary.MergedDictionaries>
-
 			<!-- Style nút Xem chi tiết nền xanh nhạt giống ảnh mẫu -->
 			<Style x:Key="ReceptionistSoftActionButton" TargetType="Button">
 				<Setter Property="Background" Value="#EAF2FD"/>
@@ -108,8 +103,7 @@
 			<!-- HÀNG 2: BẢNG DANH SÁCH BỆNH NHÂN (4 CỘT) -->
 			<DataGrid x:Name="PatientsTable"
                       Style="{StaticResource PatientTable}"
-                      MaxHeight="450"
-                      MouseDoubleClick="Table_DoubleClick">
+                      MaxHeight="450">
 				<DataGrid.Columns>
 					<DataGridTextColumn Header="Mã bệnh nhân" Binding="{Binding CodeDisplay}" Width="1.15*"/>
 					<DataGridTextColumn Header="Họ và tên" Binding="{Binding FullName}" Width="1.6*"/>
@@ -135,12 +129,6 @@
                        Visibility="Collapsed"
                        TextWrapping="Wrap"/>
 
-			<!-- Dòng ghi chú dưới bảng -->
-			<TextBlock Text="Dấu gạch ngang (—) là dữ liệu minh họa, không phải dữ liệu thực tế."
-                       Foreground="#61768D"
-                       FontSize="12.5"
-                       Margin="2,20,0,0"
-                       TextWrapping="Wrap"/>
 		</StackPanel>
 	</Border>
 </UserControl>

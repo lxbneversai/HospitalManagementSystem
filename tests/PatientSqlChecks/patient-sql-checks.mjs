@@ -119,5 +119,109 @@ await db.exec('set role anon');
 check((await db.query('select * from patients')).rows.length===0,'Ẩn bảng bệnh nhân với người chưa đăng nhập dù có policy rộng');
 await reject(()=>db.query('select * from hms_patient_doctors()'),'permission denied','Người chưa đăng nhập không thực thi được RPC');
 await db.exec('reset role');
+
+// Dùng chung schema với bệnh nhân để kiểm tra đổi trạng thái và giải phóng giờ khám giữa hai vai trò.
+await db.exec(await sql('004_doctor_module.sql'));
+await db.exec(await sql('005_receptionist_module.sql'));
+await db.exec(await sql('005_receptionist_module.sql'));
+const receptionistUser = '66666666-6666-4666-8666-666666666666';
+const unlinkedUser = '77777777-7777-4777-8777-777777777777';
+const staff = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+for (const user of [receptionistUser, unlinkedUser]) {
+ await db.query("insert into auth.users(id,raw_user_meta_data) values($1,'{}')",[user]);
+ await db.query("update user_accounts set role='receptionist' where id=$1",[user]);
+}
+await db.query("insert into receptionists(id,user_id,employee_code,full_name,phone) values($1,$2,'LT001','Lễ tân thử','0902000001')",[staff,receptionistUser]);
+const appointmentList = 'select * from hms_receptionist_appointments()';
+await asUser(p2,()=>reject(()=>db.query(appointmentList),'không có quyền','Bệnh nhân không tra cứu lịch tổng hợp của lễ tân'));
+await asUser(du,()=>reject(()=>db.query(appointmentList),'không có quyền','Bác sĩ không tra cứu lịch tổng hợp của lễ tân'));
+await asUser(unlinkedUser,()=>reject(()=>db.query(appointmentList),'chưa được liên kết','Lễ tân cần liên kết hồ sơ nhân viên'));
+await db.exec('set role anon');
+await reject(()=>db.query(appointmentList),'permission denied','Người chưa đăng nhập không thực thi được RPC lễ tân');
+await db.exec('reset role');
+
+const createPatient = 'select * from hms_receptionist_create_patient($1,$2,$3,$4,$5,$6,$7)';
+const updatePatient = 'select * from hms_receptionist_update_patient($1,$2,$3,$4,$5,$6,$7,$8)';
+const change = (ids, target, reason = null) =>
+ db.query('select * from hms_receptionist_change_appointments($1::uuid[],$2,$3)',[ids,target,reason]);
+const patientInput = [' Bệnh nhân tại quầy ','2000-01-01','Nữ','090 200 0002',' ','','Tiền sử ban đầu'];
+const stillPending = '00000000-0000-4000-8000-000000000001';
+const pastConfirmed = '00000000-0000-4000-8000-000000000002';
+const withDraft = '00000000-0000-4000-8000-000000000003';
+await db.query(`insert into appointments(id,patient_id,doctor_id,appointment_date,appointment_time,status)
+ values($1,$2,$3,$4,'09:00','pending'),
+       ($5,$2,$3,$4::date-10,'08:00','confirmed'),
+       ($6,$2,$3,$4::date-10,'09:00','confirmed')`,
+ [stillPending,pid2,d1,tomorrow,pastConfirmed,withDraft]);
+await db.query("insert into medical_records(patient_id,doctor_id,appointment_id,status) values($1,$2,$3,'draft')",[pid2,d1,withDraft]);
+
+let walkIn;
+await asUser(receptionistUser,async()=>{
+ check((await db.query('select id from hms_receptionist_ensure_profile()')).rows[0].id===staff,'Hồ sơ lễ tân dùng liên kết auth.uid');
+ check((await db.query('select * from patients')).rows.length===0,'Policy rộng không cấp lễ tân đọc bảng patients trực tiếp');
+ check((await db.query('select * from medical_records')).rows.length===0,'Lễ tân không đọc được bệnh án dù có policy rộng');
+ await reject(()=>db.query("update appointments set status='confirmed' where id=$1 returning id",[stillPending]).then(result=>{
+  if (result.rows.length===0) throw new Error('RLS');
+ }),'RLS','Lễ tân không ghi lịch trực tiếp bỏ qua RPC');
+ walkIn=(await db.query(createPatient,patientInput)).rows[0];
+ check(walkIn.user_id===null&&walkIn.phone==='0902000002'&&walkIn.email===null&&walkIn.patient_code.startsWith('BN-'),
+  'Tạo hồ sơ tại quầy, sinh mã và chuẩn hóa dữ liệu');
+ await reject(()=>db.query(createPatient,patientInput.with(3,'+84 902 000 002')),'đã thuộc một hồ sơ',
+  'Kiểm tra số điện thoại trùng ở cả dạng đầu 0 và +84');
+ await reject(()=>db.query(createPatient,patientInput.with(1,tomorrow)),'Ngày sinh','RPC từ chối ngày sinh trong tương lai');
+ await reject(()=>db.query(createPatient,patientInput.with(3,'123')),'điện thoại','RPC từ chối số điện thoại sai');
+ const edited=(await db.query(updatePatient,[walkIn.id,...patientInput.with(6,'Tiền sử cập nhật')])).rows[0];
+ check(edited.medical_history==='Tiền sử cập nhật'&&edited.patient_code===walkIn.patient_code,'Sửa hồ sơ và giữ nguyên mã bệnh nhân');
+
+ const matching=(await db.query(`select * from hms_receptionist_appointments(
+  p_query=>'tran thi binh', p_doctor=>'bs001', p_status=>'pending',p_from=>$1,p_to=>$1)`,[tomorrow])).rows;
+ check(matching.length===2&&matching.some(x=>x.id===stillPending),'Tra cứu kết hợp tên không dấu, mã bác sĩ, ngày và trạng thái');
+ check((await db.query("select * from hms_receptionist_appointments(p_query=>'+84 900 000 002')")).rows.some(x=>x.id===stillPending),
+  'Tra cứu lịch theo số điện thoại với mã quốc gia');
+ await reject(()=>db.query("select * from hms_receptionist_appointments(p_from=>'2030-02-01',p_to=>'2030-01-01')"),
+  'Ngày kết thúc','Từ chối khoảng ngày bị đảo ngược');
+ check((await change([p2booking.id],'confirmed')).rows[0].id===p2booking.id,'Lễ tân xác nhận được lịch chờ');
+ await reject(()=>change([stillPending,p2booking.id],'confirmed'),'đã được xác nhận','Xử lý hàng loạt từ chối lịch đã đổi trạng thái');
+ check((await db.query(appointmentList)).rows.find(x=>x.id===stillPending).status==='pending',
+  'Lỗi một lịch hoàn tác trạng thái cả nhóm');
+ await reject(()=>change([p2booking.id],'cancelled',' \t\n'),'nhập lý do','Hủy lịch phải có lý do');
+ await reject(()=>change([withDraft],'cancelled','Bác sĩ nghỉ'),'đã có hồ sơ bệnh án','Không hủy lịch đã có bệnh án nháp');
+ const cancellable=(await db.query("select * from hms_receptionist_appointments(p_status=>'cancellable')")).rows;
+ check(cancellable.some(x=>x.id===pastConfirmed)&&!cancellable.some(x=>x.id===withDraft),'Danh sách có thể hủy khớp quy tắc của RPC');
+ check((await change([p2booking.id,pastConfirmed],'cancelled',' Bác sĩ nghỉ ')).rows.length===2,'Hủy hàng loạt cả lịch đã xác nhận');
+ const cancelled=(await db.query("select * from hms_receptionist_appointments(p_status=>'cancelled')")).rows
+  .find(x=>x.id===p2booking.id);
+ check(cancelled?.cancellation_reason==='Bác sĩ nghỉ'&&cancelled.confirmed_by===staff&&!cancelled.can_cancel,
+  'Lưu lý do hủy, giữ người xác nhận và ẩn thao tác hủy lại');
+ await reject(()=>change([p2booking.id],'confirmed'),'đã bị hủy','Không xác nhận lịch đã hủy');
+});
+check((await db.query(`select * from audit_logs where action='receptionist_patient_updated' and changed_by=$1 and patient_id=$2
+ and details->'medical_history'=jsonb_build_object('before','Tiền sử ban đầu','after','Tiền sử cập nhật')`,[receptionistUser,walkIn.id])).rows.length===1,
+ 'Ghi nhận người sửa và giá trị cũ/mới của tiền sử');
+check((await db.query(`select * from audit_logs where action='receptionist_appointment_confirmed' and changed_by=$1`,[receptionistUser])).rows.length===1,
+ 'Chỉ lịch xác nhận thành công có nhật ký, thao tác rollback không để lại log');
+check((await db.query(`select * from audit_logs where action='receptionist_appointment_cancelled' and changed_by=$1
+ and details->>'reason'='Bác sĩ nghỉ'`,[receptionistUser])).rows.length===2,'Ghi người hủy và lý do cho từng lịch');
+await asUser(p2,async()=>{
+ const slots=(await db.query('select * from hms_patient_available_slots($1,$2)',[d1,tomorrow])).rows;
+ check(slots.some(x=>x.slot_time==='08:00:00'),'Lễ tân hủy giúp bệnh nhân đặt lại giờ đã giải phóng');
+});
+const newPending = (await db.query(`insert into appointments(patient_id,doctor_id,appointment_date,appointment_time)
+ values($1,$2,$3,'11:00') returning id`,[pid2,d2,tomorrow])).rows[0].id;
+await asUser(receptionistUser,async()=>{
+ const confirmed = await change([stillPending,newPending],'confirmed');
+ check(confirmed.rows.length===2,'Xác nhận hàng loạt cập nhật đủ các lịch hợp lệ');
+});
+await db.query(`insert into appointments(patient_id,doctor_id,appointment_date,appointment_time)
+ select $1,$2,$3::date+n,'08:00' from generate_series(1,58) n`,[pid2,d2,tomorrow]);
+await asUser(receptionistUser,async()=>{
+ const first = (await db.query("select * from hms_receptionist_appointments(p_doctor=>'BS002')")).rows;
+ const second = (await db.query("select * from hms_receptionist_appointments(p_doctor=>'BS002',p_offset=>50)")).rows;
+ check(first.length===51&&second.length===9&&first[50].id===second[0].id
+  &&new Set([...first.slice(0,50),...second].map(item=>item.id)).size===59,
+  'Phân trang giữ đúng thứ tự và không bỏ qua lịch cuối trang');
+});
+await db.query('update user_accounts set is_locked=true where id=$1',[receptionistUser]);
+await asUser(receptionistUser,()=>reject(()=>change([stillPending],'confirmed'),'bị khóa','Tài khoản lễ tân bị khóa không cập nhật lịch'));
 await db.close();
 console.log(`PASS: ${checks} kiểm tra SQL trên PostgreSQL cục bộ (PGlite). Không kết nối Supabase thật.`);

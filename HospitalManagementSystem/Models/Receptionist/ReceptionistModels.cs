@@ -1,6 +1,5 @@
 using System;
 using System.Text.Json.Serialization;
-using HospitalManagementSystem.Models.Patient;
 
 namespace HospitalManagementSystem.Models.Receptionist;
 
@@ -53,6 +52,7 @@ public sealed class ReceptionistAppointment
     [JsonPropertyName("status")] public string Status { get; set; } = "";
     [JsonPropertyName("cancellation_reason")] public string? CancellationReason { get; set; }
     [JsonPropertyName("confirmed_by")] public Guid? ConfirmedBy { get; set; }
+    [JsonPropertyName("can_cancel")] public bool CanCancel { get; set; }
 
     public string Code => "LH-" + Id.ToString("N")[..8].ToUpperInvariant();
     public string DateLabel => Date.ToString("dd/MM/yyyy");
@@ -70,6 +70,6 @@ public sealed class ReceptionistAppointment
 
     public bool CanConfirm => Status == "pending";
 
-    public bool CanCancel => Status is "pending" or "confirmed"
-        && Date.Date.Add(Time) >= HospitalClock.Today;
+    [JsonIgnore]
+    public bool IsSelected { get; set; }
 }

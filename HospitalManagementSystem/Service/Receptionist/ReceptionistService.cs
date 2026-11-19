@@ -13,6 +13,8 @@ namespace HospitalManagementSystem.Services;
 public sealed class ReceptionistService(Supabase.Client client, Func<Task> initialize)
 {
     public static ReceptionistService Default { get; } = new(SupabaseService.Client, SupabaseService.InitializeAsync);
+    public const int PageSize = 50;
+    public const int MaxBatchSize = 100;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     private async Task<List<T>> CallAsync<T>(string name, object? parameters = null)
@@ -26,37 +28,11 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
             ?? throw new InvalidOperationException("Hệ thống không trả về dữ liệu hợp lệ. Vui lòng thử lại.");
     }
 
-    public async Task<ReceptionistProfile> GetProfileAsync()
-    {
-        try
-        {
-            var profile = (await CallAsync<ReceptionistProfile>("hms_receptionist_ensure_profile")).SingleOrDefault();
-            if (profile is not null) return profile;
-        }
-        catch (PostgrestException ex) when (ex.Content?.Contains("PGRST202") == true)
-        {
-            // Nếu chưa chạy script SQL RPC trên Supabase, trả về hồ sơ mặc định để UI vẫn hiển thị được
-        }
+    public async Task<ReceptionistProfile> GetProfileAsync() =>
+        (await CallAsync<ReceptionistProfile>("hms_receptionist_ensure_profile")).Single();
 
-        return new ReceptionistProfile
-        {
-            FullName = "Nhân viên lễ tân",
-            EmployeeCode = "LT-001",
-            Email = client.Auth.CurrentUser?.Email
-        };
-    }
-
-    public async Task<List<ReceptionistPatient>> GetPatientsAsync()
-    {
-        try
-        {
-            return await CallAsync<ReceptionistPatient>("hms_receptionist_patients");
-        }
-        catch (PostgrestException ex) when (ex.Content?.Contains("PGRST202") == true)
-        {
-            return [];
-        }
-    }
+    public Task<List<ReceptionistPatient>> GetPatientsAsync() =>
+        ReadAllPagesAsync(offset => CallAsync<ReceptionistPatient>("hms_receptionist_patients", new { p_offset = offset }));
 
     public async Task<ReceptionistPatient> CreatePatientAsync(
         string fullName, DateTime dateOfBirth, string gender,
@@ -98,43 +74,59 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
         })).Single();
     }
 
-    public async Task<List<ReceptionistAppointment>> GetAppointmentsAsync()
-    {
-        try
+    public Task<List<ReceptionistAppointment>> GetAppointmentPageAsync(
+        string query = "", string doctor = "", string status = "", DateTime? from = null, DateTime? to = null, int offset = 0) =>
+        CallAsync<ReceptionistAppointment>("hms_receptionist_appointments", new
         {
-            return await CallAsync<ReceptionistAppointment>("hms_receptionist_appointments");
-        }
-        catch (PostgrestException ex) when (ex.Content?.Contains("PGRST202") == true)
-        {
-            return [];
-        }
-    }
-
-    public async Task ConfirmAppointmentAsync(Guid appointmentId)
-    {
-        if (appointmentId == Guid.Empty)
-            throw new ArgumentException("Mã lịch hẹn không hợp lệ.");
-
-        await CallAsync<ReceptionistAppointment>("hms_receptionist_confirm_appointment", new
-        {
-            p_id = appointmentId
+            p_query = query,
+            p_doctor = doctor,
+            p_status = status,
+            p_from = from?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            p_to = to?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            p_offset = offset
         });
+
+    public Task<List<ReceptionistAppointment>> GetAppointmentQueueAsync(string status) =>
+        ReadAllPagesAsync(offset => GetAppointmentPageAsync(status: status, offset: offset));
+
+    private static async Task<List<T>> ReadAllPagesAsync<T>(Func<int, Task<List<T>>> readPage)
+    {
+        var items = new List<T>();
+        while (true)
+        {
+            var page = await readPage(items.Count);
+            items.AddRange(page.Take(PageSize));
+            if (page.Count <= PageSize)
+                return items;
+        }
     }
 
-    public async Task CancelAppointmentAsync(Guid appointmentId, string reason)
-    {
-        if (appointmentId == Guid.Empty)
-            throw new ArgumentException("Mã lịch hẹn không hợp lệ.");
+    public Task ConfirmAppointmentsAsync(IEnumerable<Guid> appointmentIds) =>
+        ChangeAppointmentsAsync(appointmentIds, "confirmed", null);
 
-        reason = reason?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000)
+    public Task CancelAppointmentsAsync(IEnumerable<Guid> appointmentIds, string reason)
+    {
+        reason = reason.Trim();
+        if (reason.Length is 0 or > 1000)
             throw new ArgumentException("Vui lòng nhập lý do hủy lịch khám (tối đa 1000 ký tự).");
 
-        await CallAsync<ReceptionistAppointment>("hms_receptionist_cancel_appointment", new
+        return ChangeAppointmentsAsync(appointmentIds, "cancelled", reason);
+    }
+
+    private async Task ChangeAppointmentsAsync(IEnumerable<Guid> appointmentIds, string status, string? reason)
+    {
+        var ids = appointmentIds.Distinct().ToArray();
+        if (ids.Length is 0 or > MaxBatchSize || ids.Contains(Guid.Empty))
+            throw new ArgumentException($"Vui lòng chọn từ 1 đến {MaxBatchSize} lịch hẹn hợp lệ.");
+
+        var updated = await CallAsync<ReceptionistAppointment>("hms_receptionist_change_appointments", new
         {
-            p_id = appointmentId,
+            p_ids = ids,
+            p_target = status,
             p_reason = reason
         });
+        if (!updated.Select(item => item.Id).ToHashSet().SetEquals(ids))
+            throw new InvalidOperationException("Phản hồi cập nhật chưa đầy đủ. Vui lòng làm mới và kiểm tra trạng thái lịch hẹn.");
     }
 
     private static void ValidatePatientInput(
@@ -152,7 +144,7 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
             throw new ArgumentException("Vui lòng nhập họ và tên bệnh nhân hợp lệ (tối đa 150 ký tự).");
         if (dateOfBirth.Date > HospitalClock.Today || dateOfBirth.Year < 1900)
             throw new ArgumentException("Ngày sinh không hợp lệ.");
-        if (string.IsNullOrWhiteSpace(gender))
+        if (!AuthValidation.IsGender(gender))
             throw new ArgumentException("Vui lòng chọn giới tính.");
         if (!AuthValidation.IsPhone(phone))
             throw new ArgumentException("Số điện thoại không hợp lệ.");
@@ -182,7 +174,7 @@ public static class ReceptionistErrors
             return code switch
             {
                 "23505" => "Số điện thoại, email hoặc mã bệnh nhân đã tồn tại trong hệ thống.",
-                "PGRST202" => "Chưa cài đặt RPC Lễ tân trên Supabase (cần chạy file SQL module Lễ tân).",
+                "PGRST202" => "Chưa cài đặt module Lễ tân trên Supabase. Vui lòng chạy database/005_receptionist_module.sql.",
                 "42501" => "Bạn không có quyền thực hiện thao tác này hoặc tài khoản đang bị khóa.",
                 _ => DatabaseErrors.GetMessage(ex)
             };

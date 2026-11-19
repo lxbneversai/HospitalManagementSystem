@@ -11,11 +11,6 @@
 
 	<UserControl.Resources>
 		<ResourceDictionary>
-			<ResourceDictionary.MergedDictionaries>
-				<ResourceDictionary Source="/Views/Patient/PatientStyles.xaml"/>
-				<ResourceDictionary Source="/Views/Patient/PatientArtwork.xaml"/>
-			</ResourceDictionary.MergedDictionaries>
-
 			<!-- Style cho 4 thẻ chức năng trên Trang chủ lễ tân -->
 			<Style x:Key="ReceptionistActionCard" TargetType="Button">
 				<Setter Property="Background" Value="White"/>
