@@ -5,6 +5,7 @@ using HospitalManagementSystem.Views.Auth;
 using HospitalManagementSystem.Views.Patient;
 using HospitalManagementSystem.Views.Doctor;
 using HospitalManagementSystem.Views.Receptionist;
+using HospitalManagementSystem.Views.Admin;
 using Supabase.Gotrue;
 
 namespace HospitalManagementSystem;
@@ -77,6 +78,13 @@ public partial class MainWindow : Window
                 AuthHost.Content = view;
                 return;
             }
+            if (account.Role == "admin")
+            {
+                var view = new AdminShell();
+                view.SignedOut += () => ShowLogin();
+                AuthHost.Content = view;
+                return;
+            }
             ShowAccountSummary(user);
         }
         catch (Exception)
@@ -86,6 +94,7 @@ public partial class MainWindow : Window
         }
     }
 
+    // Các vai trò chưa có module riêng vẫn xem được trạng thái tài khoản.
     private void ShowAccountSummary(User user)
     {
         // Sau Auth, chỉ đọc role/trạng thái từ public.user_accounts bằng cùng access token.

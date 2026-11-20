@@ -107,21 +107,16 @@ public partial class ReceptionistShell : UserControl
 
         PageHost.Content = page;
         ReloadButton.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
-        PageScroller.ScrollToTop();
+        PageTitle.Visibility = PageSubtitle.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
+        Workspace.ScrollToTop();
 
         foreach (Button button in NavigationPanel.Children)
         {
             var active = (string)button.Tag == route;
-            button.Background = active
-                ? new SolidColorBrush(Color.FromRgb(221, 238, 255))
-                : Brushes.Transparent;
-            button.Foreground = active
-                ? new SolidColorBrush(Color.FromRgb(29, 104, 216))
-                : new SolidColorBrush(Color.FromRgb(37, 51, 74));
-            button.BorderBrush = active
-                ? new SolidColorBrush(Color.FromRgb(29, 104, 216))
-                : Brushes.Transparent;
-            button.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+            button.Background = active ? (Brush)FindResource("WorkspaceSelectionBrush") : Brushes.Transparent;
+            button.Foreground = (Brush)FindResource(active ? "WorkspaceAccentBrush" : "WorkspaceNavTextBrush");
+            button.BorderBrush = active ? (Brush)FindResource("WorkspaceAccentBrush") : Brushes.Transparent;
+            button.FontWeight = FontWeights.Normal;
         }
     });
 
