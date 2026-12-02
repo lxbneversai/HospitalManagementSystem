@@ -11,8 +11,10 @@ Tài liệu này mô tả phần tài khoản dùng `public.user_accounts`, gồ
 4. Đăng nhập: app đọc tài khoản đó và hiển thị **Vai trò: Bệnh nhân**, **Trạng thái: Đang hoạt động**. Nút **Tải lại tài khoản** đọc lại từ database.
 
 5. Với tài khoản bác sĩ đã được quản trị viên gán `role = doctor` và liên kết `doctors.user_id` với `auth.users.id`, chạy `database/004_doctor_module.sql` sau script `003`. Tài khoản bác sĩ chỉ đọc lịch khám được phân công; các thao tác hồ sơ bệnh án và cập nhật liên hệ bệnh nhân được ghi vào `audit_logs`.
-6. Chạy [`005_receptionist_module.sql`](005_receptionist_module.sql) sau script `004` để bật nghiệp vụ lễ tân. Quản trị viên gán `user_accounts.role = 'receptionist'` và liên kết `receptionists.user_id` với ID của tài khoản Supabase Auth. Sau khi đăng nhập, lễ tân có thể quản lý hồ sơ bệnh nhân, tra cứu lịch khám, xác nhận lịch chờ và hủy lịch kèm lý do. Xác nhận và hủy hàng loạt hỗ trợ tối đa 100 lịch mỗi lần. Nếu một lịch trong nhóm đã đổi trạng thái hoặc không thể xử lý, toàn bộ lần thao tác được hoàn tác.
-7. Chạy `database/005_admin_module.sql` để bật trang tổng quan và quản lý tài khoản admin; xem [hướng dẫn module Admin](../ADMIN_MODULE.md).
+6. Chạy [`005_receptionist_module.sql`](005_receptionist_module.sql) sau script `004` để bật nghiệp vụ lễ tân. Sau khi gán role và liên kết hồ sơ, lễ tân có thể quản lý hồ sơ bệnh nhân, tra cứu lịch khám, xác nhận lịch chờ và hủy lịch kèm lý do. Xác nhận và hủy hàng loạt hỗ trợ tối đa 100 lịch mỗi lần. Nếu một lịch trong nhóm đã đổi trạng thái hoặc không thể xử lý, toàn bộ lần thao tác được hoàn tác.
+7. Chạy `database/005_admin_module.sql` để bật trang tổng quan và quản lý hồ sơ bác sĩ/lễ tân.
+8. Chạy `database/006_admin_create_accounts.sql`, `database/010_admin_staff_metadata_update.sql`, `database/007_admin_account_permissions.sql` và `database/008_admin_role_profiles.sql` theo thứ tự để bật tạo tài khoản nhân viên và gán hồ sơ/vai trò.
+9. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ. Triển khai thêm Edge Function theo [hướng dẫn tạo tài khoản](admin-create-accounts.md). Xem [hướng dẫn module Admin](../ADMIN_MODULE.md).
 
 Trigger chạy ngay khi Supabase Auth tạo user, kể cả khi chưa có session vì đang chờ xác nhận email. `role` và `is_locked` được gán cố định trên server, không lấy từ form hoặc Auth metadata. Thêm account và tạo Auth user nằm trong cùng transaction. Nếu trigger lỗi, việc đăng ký cũng bị rollback; kiểm tra SQL/Database logs khi Auth báo lỗi lưu user.
 

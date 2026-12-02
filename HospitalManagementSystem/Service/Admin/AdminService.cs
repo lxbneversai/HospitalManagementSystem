@@ -1,3 +1,5 @@
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using HospitalManagementSystem.Models.Admin;
 using Supabase.Postgrest.Exceptions;
@@ -6,6 +8,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize)
 {
  public static AdminService Default { get; } = new(SupabaseService.Client, SupabaseService.InitializeAsync);
  private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+ private static readonly HttpClient FunctionHttp = new();
  private async Task<List<T>> CallAsync<T>(string name, object? parameters = null)
  {
   await initialize();
@@ -16,6 +19,48 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize)
  public async Task<AdminOverview> GetOverviewAsync() => (await CallAsync<AdminOverview>("hms_admin_overview")).Single();
  public Task<List<AdminAccount>> GetAccountsAsync(string query = "") => CallAsync<AdminAccount>("hms_admin_accounts", new { p_query = query?.Trim() ?? "" });
  public Guid? CurrentUserId => Guid.TryParse(client.Auth.CurrentUser?.Id, out var id) ? id : null;
+
+ public async Task CreateStaffAccountAsync(StaffAccountCreation request)
+ {
+  ArgumentNullException.ThrowIfNull(request);
+  await initialize();
+  var token = client.Auth.CurrentSession?.AccessToken;
+  if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
+  string email = request.Email.Trim();
+  string code = request.Code.Trim();
+  string fullName = request.FullName.Trim();
+  string phone = AuthValidation.NormalizePhone(request.Phone.Trim());
+  string specialty = request.Specialty.Trim();
+  string workShift = request.WorkShift.Trim();
+  if (!AuthValidation.IsEmail(email)) throw new ArgumentException("Vui lòng nhập địa chỉ email hợp lệ.");
+  if (request.Password.Length < 8 || request.Password.Length > 72) throw new ArgumentException("Mật khẩu phải có từ 8 đến 72 ký tự.");
+  if (request.Role is not ("doctor" or "receptionist")) throw new ArgumentException("Chọn vai trò Bác sĩ hoặc Lễ tân.");
+  if (code.Length is < 2 or > 30 || fullName.Length is < 2 or > 150) throw new ArgumentException("Nhập mã nhân viên và họ tên hợp lệ.");
+  if (!AuthValidation.IsPhone(phone)) throw new ArgumentException("Số điện thoại không hợp lệ.");
+  if (request.Role == "doctor" && specialty.Length is < 2 or > 120) throw new ArgumentException("Nhập chuyên khoa từ 2 đến 120 ký tự.");
+  if (workShift.Length > 100) throw new ArgumentException("Ca làm việc tối đa 100 ký tự.");
+
+  using var httpRequest = new HttpRequestMessage(HttpMethod.Post, SupabaseService.FunctionsUrl + "/admin-create-user");
+  httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+  httpRequest.Headers.Add("apikey", SupabaseService.ClientPublishableKey);
+  httpRequest.Content = new StringContent(JsonSerializer.Serialize(new
+  {
+   email, password = request.Password, role = request.Role, code, full_name = fullName,
+   phone, specialty, work_shift = workShift
+  }), System.Text.Encoding.UTF8, "application/json");
+  using var response = await FunctionHttp.SendAsync(httpRequest);
+  JsonDocument body;
+  try { body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()); }
+  catch (JsonException) { throw new InvalidOperationException("Dịch vụ tạo tài khoản chưa được triển khai hoặc trả về dữ liệu không hợp lệ."); }
+  using (body)
+  {
+  if (response.IsSuccessStatusCode) return;
+  var message = body.RootElement.TryGetProperty("error", out var error) ? error.GetString() : null;
+  throw new InvalidOperationException(string.IsNullOrWhiteSpace(message)
+   ? "Không tạo được tài khoản nhân viên. Vui lòng tải lại danh sách trước khi thử lại."
+   : message);
+  }
+ }
 
  public async Task<AdminAccount> SetAccountRoleAsync(Guid id, string role)
  {
@@ -72,6 +117,37 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize)
   await CallAsync<AdminAccount>("hms_admin_update_account", new { p_id=id,p_role=role,p_is_locked=isLocked });
  }
  public Task<List<AdminDoctor>> GetDoctorsAsync(string query="",string specialty="") => CallAsync<AdminDoctor>("hms_admin_doctors",new{p_query=query?.Trim()??"",p_specialty=specialty??""});
+ public Task<List<AdminDoctorSchedule>> GetDoctorSchedulesAsync(Guid doctorId)
+ {
+  if (doctorId == Guid.Empty) throw new ArgumentException("Không xác định được bác sĩ.");
+  return CallAsync<AdminDoctorSchedule>("hms_admin_doctor_schedules", new { p_doctor_id = doctorId });
+ }
+ public async Task SaveDoctorSchedulesAsync(Guid doctorId, IEnumerable<AdminDoctorSchedule> schedules)
+ {
+  if (doctorId == Guid.Empty) throw new ArgumentException("Không xác định được bác sĩ.");
+  var items = schedules?.ToList() ?? throw new ArgumentNullException(nameof(schedules));
+  if (items.Count > 21 || items.Any(s => s.DayOfWeek is < 1 or > 7 || s.StartTime < TimeSpan.Zero || s.EndTime > TimeSpan.FromDays(1) || s.EndTime <= s.StartTime))
+   throw new ArgumentException("Mỗi khung giờ cần có ngày hợp lệ và giờ kết thúc sau giờ bắt đầu.");
+  foreach (var day in items.GroupBy(s => s.DayOfWeek))
+  {
+   var ordered = day.OrderBy(s => s.StartTime).ToList();
+   for (int i = 1; i < ordered.Count; i++)
+    if (ordered[i].StartTime < ordered[i - 1].EndTime)
+     throw new ArgumentException("Các khung giờ trong cùng ngày không được chồng lấn.");
+  }
+  await initialize();
+  if (!Guid.TryParse(client.Auth.CurrentUser?.Id, out _)) throw new InvalidOperationException("Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
+  await client.Rpc("hms_admin_save_doctor_schedules", new
+  {
+   p_doctor_id = doctorId,
+   p_schedules = items.Select(s => new
+   {
+    day_of_week = s.DayOfWeek,
+    start_time = s.StartTime.ToString(@"hh\:mm\:ss"),
+    end_time = s.EndTime.ToString(@"hh\:mm\:ss")
+   }).ToArray()
+  });
+ }
  public async Task SaveDoctorAsync(Guid? id,string code,string name,string specialty,string phone,string? email)
  {
   code=code?.Trim()??"";name=name?.Trim()??"";specialty=specialty?.Trim()??"";phone=AuthValidation.NormalizePhone(phone??"");email=email?.Trim()??"";

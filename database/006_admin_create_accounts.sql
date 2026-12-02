@@ -6,7 +6,11 @@ returns boolean language sql stable security definer set search_path = '' as $$
  select exists (
   select 1 from pg_trigger
   where tgrelid = 'auth.users'::regclass and tgname = 'hms_auth_user_staff'
-    and not tgisinternal and tgenabled = 'O'
+    and not tgisinternal and tgenabled = 'O' and (tgtype & 4) = 4
+ ) and exists (
+  select 1 from pg_trigger
+  where tgrelid = 'auth.users'::regclass and tgname = 'hms_auth_user_staff_metadata'
+    and not tgisinternal and tgenabled = 'O' and (tgtype & 16) = 16
  );
 $$;
 revoke all on function public.hms_admin_creation_ready() from public, anon, authenticated;
@@ -27,6 +31,11 @@ begin
  -- app_metadata is written by the server Auth Admin API.
  -- user_metadata from public signup cannot request staff privileges.
  if v_meta is null then return new; end if;
+ -- createUser can insert the Auth user before it writes app_metadata. Provision
+ -- on the metadata update, and do not provision a second time once it was present.
+ if tg_op = 'UPDATE' and old.raw_app_meta_data->'hms_staff' is not null then
+  return new;
+ end if;
  v_actor := (v_meta->>'created_by')::uuid;
  v_role := v_meta->>'role';
  v_code := btrim(coalesce(v_meta->>'code', ''));
@@ -69,9 +78,26 @@ begin
 end;
 $$;
 revoke all on function public.hms_admin_provision_staff() from public, anon, authenticated;
+
+create or replace function public.hms_admin_staff_profile_ready(p_user_id uuid, p_role text)
+returns boolean language sql stable security definer set search_path = '' as $$
+ select exists (
+  select 1 from public.user_accounts a
+  where a.id = p_user_id and a.role = p_role
+ ) and case p_role
+  when 'doctor' then exists(select 1 from public.doctors d where d.user_id = p_user_id)
+  when 'receptionist' then exists(select 1 from public.receptionists r where r.user_id = p_user_id)
+  else false
+ end;
+$$;
+revoke all on function public.hms_admin_staff_profile_ready(uuid, text) from public, anon, authenticated;
+grant execute on function public.hms_admin_staff_profile_ready(uuid, text) to service_role;
 drop trigger if exists hms_auth_user_staff on auth.users;
 -- AFTER triggers of the same event run alphabetically, following hms_auth_user_account.
 create trigger hms_auth_user_staff after insert on auth.users
+ for each row execute function public.hms_admin_provision_staff();
+drop trigger if exists hms_auth_user_staff_metadata on auth.users;
+create trigger hms_auth_user_staff_metadata after update of raw_app_meta_data on auth.users
  for each row execute function public.hms_admin_provision_staff();
 notify pgrst, 'reload schema';
 commit;

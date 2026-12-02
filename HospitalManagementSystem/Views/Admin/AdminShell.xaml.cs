@@ -58,7 +58,7 @@ public partial class AdminShell : UserControl
  private async Task<UIElement> BuildAccountsAsync()
  {
   var accounts=await Service.GetAccountsAsync();
-  var card=Card();var content=new StackPanel();content.Children.Add(TitleRow("Danh sách tài khoản"));
+  var card=Card();var content=new StackPanel();content.Children.Add(TitleRow("Danh sách tài khoản","Tạo tài khoản nhân viên",()=>_ = CreateStaffAccountAsync()));
   var search=Input("Tìm theo tên đăng nhập hoặc email");search.Margin=new Thickness(0,0,0,12);content.Children.Add(search);
   var grid=BuildTable();AddCol(grid,"Tên đăng nhập","LoginName",1.1);AddCol(grid,"Email","Email",1.5);AddCol(grid,"Vai trò","RoleLabel",1.05);AddCol(grid,"Trạng thái","StatusLabel",1.05);
   grid.Columns.Add(new DataGridTemplateColumn
@@ -75,7 +75,7 @@ public partial class AdminShell : UserControl
   var doctors=await Service.GetDoctorsAsync();var card=Card();var content=new StackPanel();content.Children.Add(TitleRow("Danh sách bác sĩ","Thêm mới bác sĩ",()=>_ = EditDoctorAsync(null)));
   var filters=new Grid{Margin=new Thickness(0,0,0,12)};filters.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.2,GridUnitType.Star)});filters.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(12)});filters.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(.7,GridUnitType.Star)});
   var search=Input("Tìm theo tên hoặc mã bác sĩ");var specialty=new ComboBox{Style=(Style)FindResource("WorkspaceSelect"),Margin=new Thickness(0,0,0,0)};specialty.Items.Add("Tất cả chuyên khoa");foreach(var s in doctors.Select(d=>d.Specialty).Where(s=>!string.IsNullOrWhiteSpace(s)).Distinct().OrderBy(s=>s))specialty.Items.Add(s);specialty.SelectedIndex=0;Grid.SetColumn(search,0);Grid.SetColumn(specialty,2);filters.Children.Add(search);filters.Children.Add(specialty);content.Children.Add(filters);
-  var grid=BuildTable();AddCol(grid,"Mã bác sĩ","DoctorCode",.8);AddCol(grid,"Họ và tên","FullName",1.3);AddCol(grid,"Chuyên khoa","Specialty",1.1);AddCol(grid,"Số điện thoại","Phone",1);AddCol(grid,"Email","Email",1.2);AddActions<AdminDoctor>(grid,"Xem chi tiết",async d=>ShowDoctorDetails(d),"Cập nhật",async d=>await EditDoctorAsync(d));grid.ItemsSource=doctors;
+  var grid=BuildTable();AddCol(grid,"Mã bác sĩ","DoctorCode",.8);AddCol(grid,"Họ và tên","FullName",1.3);AddCol(grid,"Chuyên khoa","Specialty",1.1);AddCol(grid,"Số điện thoại","Phone",1);AddCol(grid,"Email","Email",1.2);AddActions<AdminDoctor>(grid,"Xem chi tiết",async d=>ShowDoctorDetails(d),"Cập nhật",async d=>await EditDoctorAsync(d),"Lịch làm việc",async d=>await EditDoctorScheduleAsync(d));grid.ItemsSource=doctors;
   void Filter(){var q=search.Text;var sp=specialty.SelectedIndex<=0?"":specialty.SelectedItem?.ToString()??"";grid.ItemsSource=doctors.Where(d=>(string.IsNullOrWhiteSpace(sp)||d.Specialty==sp)&&(Match(d.FullName,q)||Match(d.DoctorCode,q)||Match(d.Specialty,q))).ToList();}
   search.TextChanged+=(_,_)=>Filter();specialty.SelectionChanged+=(_,_)=>Filter();content.Children.Add(grid);card.Child=content;return card;
  }
@@ -117,6 +117,100 @@ public partial class AdminShell : UserControl
   var form=new StackPanel();var code=FormField(form,"Mã bác sĩ",item?.DoctorCode);var name=FormField(form,"Họ và tên",item?.FullName);var specialty=FormField(form,"Chuyên khoa",item?.Specialty);var phone=FormField(form,"Số điện thoại",item?.Phone);var email=FormField(form,"Email",item?.Email);
   var dialog=Dialog(item is null?"Thêm mới bác sĩ":"Cập nhật bác sĩ");dialog.Content=DialogContent(form,async()=>{await Service.SaveDoctorAsync(item?.Id,code.Text,name.Text,specialty.Text,phone.Text,email.Text);dialog.DialogResult=true;});
   if(dialog.ShowDialog()==true){await NavigateAsync("doctors");Notify(item is null?"Đã thêm bác sĩ.":"Đã cập nhật bác sĩ.");}
+ }
+ private async Task CreateStaffAccountAsync()
+ {
+  var form = new StackPanel();
+  var role = new ComboBox { Style = (Style)FindResource("WorkspaceSelect"), Margin = new Thickness(0, 0, 0, 8) };
+  role.Items.Add(new ComboBoxItem { Content = "Bác sĩ", Tag = "doctor" });
+  role.Items.Add(new ComboBoxItem { Content = "Nhân viên lễ tân", Tag = "receptionist" });
+  role.SelectedIndex = 0;
+  form.Children.Add(new TextBlock { Text = "Vai trò", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(82,111,148)), Margin = new Thickness(0,8,0,5) });
+  form.Children.Add(role);
+  var email = FormField(form,"Email đăng nhập",null);
+  var name = FormField(form,"Họ và tên",null);
+  var code = FormField(form,"Mã nhân viên",null);
+  var phone = FormField(form,"Số điện thoại",null);
+  var specialty = FormField(form,"Chuyên khoa",null);
+  var specialtyLabel = (TextBlock)form.Children[form.Children.Count - 2];
+  var shift = FormField(form,"Ca làm việc (nếu có)",null);
+  var shiftLabel = (TextBlock)form.Children[form.Children.Count - 2];
+  var password = AddPasswordField(form,"Mật khẩu khởi tạo");
+  var confirmation = AddPasswordField(form,"Xác nhận mật khẩu");
+  role.SelectionChanged += (_,_) =>
+  {
+   bool doctor = (role.SelectedItem as ComboBoxItem)?.Tag as string == "doctor";
+   specialty.Visibility = specialtyLabel.Visibility = doctor ? Visibility.Visible : Visibility.Collapsed;
+   shift.Visibility = shiftLabel.Visibility = doctor ? Visibility.Collapsed : Visibility.Visible;
+  };
+  specialty.Visibility = specialtyLabel.Visibility = Visibility.Visible;
+  shift.Visibility = shiftLabel.Visibility = Visibility.Collapsed;
+  var dialog=Dialog("Tạo tài khoản nhân viên");
+  dialog.Content=DialogContent(form,async()=>
+  {
+   if(password.Password != confirmation.Password) throw new ArgumentException("Mật khẩu xác nhận không khớp.");
+   await Service.CreateStaffAccountAsync(new StaffAccountCreation
+   {
+    Email=email.Text, Password=password.Password,
+    Role=(role.SelectedItem as ComboBoxItem)?.Tag?.ToString()??"",
+    Code=code.Text, FullName=name.Text, Phone=phone.Text,
+    Specialty=specialty.Text, WorkShift=shift.Text
+   });
+   password.Clear(); confirmation.Clear();
+   dialog.DialogResult=true;
+  });
+  if(dialog.ShowDialog()==true)
+  {
+   await NavigateAsync("accounts");
+   Notify("Đã tạo tài khoản và hồ sơ nhân viên. Hãy gửi email đăng nhập và mật khẩu khởi tạo cho nhân viên.");
+  }
+ }
+ private async Task EditDoctorScheduleAsync(AdminDoctor doctor)
+ {
+  var schedules = await Service.GetDoctorSchedulesAsync(doctor.Id);
+  var rows = new System.Collections.ObjectModel.ObservableCollection<ScheduleEditRow>(
+   schedules.Select(s=>new ScheduleEditRow { DayOfWeek=s.DayOfWeek,StartTime=s.StartLabel,EndTime=s.EndLabel }));
+  var grid = new DataGrid
+  {
+   ItemsSource=rows, AutoGenerateColumns=false, CanUserAddRows=false, CanUserDeleteRows=false,
+   CanUserResizeColumns=true, HeadersVisibility=DataGridHeadersVisibility.Column,
+   MinHeight=220, MaxHeight=440, Margin=new Thickness(0,0,0,12),
+   GridLinesVisibility=DataGridGridLinesVisibility.Horizontal
+  };
+  var days = new[] { new DayChoice(1,"Thứ Hai"),new DayChoice(2,"Thứ Ba"),new DayChoice(3,"Thứ Tư"),new DayChoice(4,"Thứ Năm"),new DayChoice(5,"Thứ Sáu"),new DayChoice(6,"Thứ Bảy"),new DayChoice(7,"Chủ Nhật") };
+  grid.Columns.Add(new DataGridComboBoxColumn { Header="Ngày trong tuần", ItemsSource=days, DisplayMemberPath=nameof(DayChoice.Label), SelectedValuePath=nameof(DayChoice.Value), SelectedValueBinding=new Binding(nameof(ScheduleEditRow.DayOfWeek)), Width=new DataGridLength(1.2,DataGridLengthUnitType.Star) });
+  grid.Columns.Add(new DataGridTextColumn { Header="Bắt đầu (HH:mm)", Binding=new Binding(nameof(ScheduleEditRow.StartTime)) { UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged }, Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
+  grid.Columns.Add(new DataGridTextColumn { Header="Kết thúc (HH:mm)", Binding=new Binding(nameof(ScheduleEditRow.EndTime)) { UpdateSourceTrigger=UpdateSourceTrigger.PropertyChanged }, Width=new DataGridLength(1,DataGridLengthUnitType.Star) });
+  var buttons = new StackPanel { Orientation=Orientation.Horizontal, HorizontalAlignment=HorizontalAlignment.Right };
+  var dialog=Dialog("Lịch làm việc · "+doctor.FullName); dialog.Width=650;
+  buttons.Children.Add(SecondaryButton("Xóa khung giờ",()=>{if(grid.SelectedItem is ScheduleEditRow selected)rows.Remove(selected);}));
+  buttons.Children.Add(SecondaryButton("Thêm khung giờ",()=>rows.Add(new ScheduleEditRow { DayOfWeek=1,StartTime="08:00",EndTime="17:00" })));
+  buttons.Children.Add(PrimaryButton("Lưu lịch",()=>_ = SaveAsync()));
+  var body=new StackPanel { Margin=new Thickness(24) };
+  body.Children.Add(new TextBlock { Text="Nhập lịch theo ngày ISO: Thứ Hai = 1, Chủ Nhật = 7. Mỗi ngày có thể có nhiều khung giờ không chồng lấn.", TextWrapping=TextWrapping.Wrap, Foreground=new SolidColorBrush(Color.FromRgb(103,130,162)), Margin=new Thickness(0,0,0,12) });
+  body.Children.Add(grid); body.Children.Add(buttons); dialog.Content=body;
+  dialog.ShowDialog();
+  async Task SaveAsync()
+  {
+   grid.CommitEdit(DataGridEditingUnit.Cell,true); grid.CommitEdit(DataGridEditingUnit.Row,true);
+   try
+   {
+    var converted=rows.Select(r=>new AdminDoctorSchedule
+    {
+     DayOfWeek=r.DayOfWeek,
+     StartTime=TimeSpan.ParseExact(r.StartTime.Trim(),@"hh\:mm",System.Globalization.CultureInfo.InvariantCulture),
+     EndTime=TimeSpan.ParseExact(r.EndTime.Trim(),@"hh\:mm",System.Globalization.CultureInfo.InvariantCulture)
+    }).ToList();
+    await Service.SaveDoctorSchedulesAsync(doctor.Id,converted);
+    dialog.DialogResult=true;
+   }
+   catch(Exception ex) { MessageBox.Show(ex is FormatException ? "Nhập giờ theo định dạng 24 giờ HH:mm, ví dụ 08:30." : AdminService.GetMessage(ex),"Không thể lưu lịch",MessageBoxButton.OK,MessageBoxImage.Warning); }
+  }
+  if(dialog.DialogResult==true)
+  {
+   await NavigateAsync("doctors");
+   Notify("Đã cập nhật lịch làm việc của bác sĩ.");
+  }
  }
  private async Task EditReceptionistAsync(AdminReceptionist? item)
  {
@@ -182,6 +276,7 @@ public partial class AdminShell : UserControl
  private void ShowDoctorDetails(AdminDoctor d)=>MessageBox.Show($"Mã bác sĩ: {d.DoctorCode}\nHọ tên: {d.FullName}\nChuyên khoa: {d.Specialty}\nSố điện thoại: {d.Phone}\nEmail: {d.Email??"—"}","Thông tin bác sĩ",MessageBoxButton.OK,MessageBoxImage.Information);
  private void ShowReceptionistDetails(AdminReceptionist r)=>MessageBox.Show($"Mã nhân viên: {r.EmployeeCode}\nHọ tên: {r.FullName}\nSố điện thoại: {r.Phone}\nEmail: {r.Email??"—"}\nCa làm: {r.WorkShift??"—"}","Thông tin lễ tân",MessageBoxButton.OK,MessageBoxImage.Information);
  private TextBox FormField(Panel panel,string label,string? value){panel.Children.Add(new TextBlock{Text=label,FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=new SolidColorBrush(Color.FromRgb(82,111,148)),Margin=new Thickness(0,8,0,5)});var box=Input("",value);panel.Children.Add(box);return box;}
+ private static PasswordBox AddPasswordField(Panel panel,string label){panel.Children.Add(new TextBlock{Text=label,FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=new SolidColorBrush(Color.FromRgb(82,111,148)),Margin=new Thickness(0,8,0,5)});var box=new PasswordBox{MinHeight=40,Padding=new Thickness(10,8,10,8),FontSize=14};panel.Children.Add(box);return box;}
  private UIElement DialogContent(Panel form,Func<Task> save)
  {var root=new StackPanel{Margin=new Thickness(24)};root.Children.Add(form);var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,14,0,0)};var cancel=SecondaryButton("Hủy",()=>Window.GetWindow(root)?.Close());var ok=PrimaryButton("Lưu",()=>_ = SaveAsync());actions.Children.Add(cancel);actions.Children.Add(ok);root.Children.Add(actions);return root; async Task SaveAsync(){try{await save();}catch(Exception ex){MessageBox.Show(AdminService.GetMessage(ex),"Không thể lưu",MessageBoxButton.OK,MessageBoxImage.Warning);}} }
  private static Window Dialog(string title)=>new(){Title=title,Width=500,SizeToContent=SizeToContent.Height,MaxHeight=SystemParameters.WorkArea.Height-60,WindowStartupLocation=WindowStartupLocation.CenterOwner,Owner=Application.Current.MainWindow,ResizeMode=ResizeMode.CanResize,Background=Brushes.White,FontFamily=new FontFamily("Segoe UI")};
@@ -219,6 +314,8 @@ public partial class AdminShell : UserControl
  private Border Card()=>new(){Style=(Style)FindResource("WorkspaceCard")};
  private static TextBlock Note(string text)=>new(){Text="ⓘ  "+text,Foreground=new SolidColorBrush(Color.FromRgb(123,151,185)),FontSize=11,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(2,12,0,0)};
  private static bool Match(string? source,string? query)=>string.IsNullOrWhiteSpace(query)|| (source??"").Contains(query.Trim(),StringComparison.CurrentCultureIgnoreCase);
+ private sealed class ScheduleEditRow { public int DayOfWeek { get; set; } public string StartTime { get; set; }="08:00"; public string EndTime { get; set; }="17:00"; }
+ private sealed record DayChoice(int Value,string Label);
  private void Notify(string text,bool success=true){StatusText.Text=text;StatusText.Foreground=new SolidColorBrush(success?Color.FromRgb(35,124,83):Color.FromRgb(180,55,55));StatusBar.Visibility=string.IsNullOrEmpty(text)?Visibility.Collapsed:Visibility.Visible;}
  private async Task RunAsync(Func<Task> action){if(_busy)return;_busy=true;NavigationPanel.IsEnabled=PageHost.IsEnabled=SignOutButton.IsEnabled=ReloadButton.IsEnabled=false;Notify("Đang xử lý...");try{await action();if(StatusText.Text=="Đang xử lý...")Notify("");}catch(Exception ex){Notify(AdminService.GetMessage(ex),false);}finally{_busy=false;NavigationPanel.IsEnabled=PageHost.IsEnabled=SignOutButton.IsEnabled=ReloadButton.IsEnabled=true;}}
 }

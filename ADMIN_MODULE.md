@@ -1,13 +1,15 @@
 # Module Admin
 
-Giao diện admin gồm trang tổng quan, quản lý tài khoản, bác sĩ và lễ tân. Các màn hình dùng dữ liệu Supabase hiện có, không tạo thêm bảng. Quản lý hồ sơ bác sĩ/lễ tân hỗ trợ tìm kiếm, thêm, xem, cập nhật; chỉ xóa hồ sơ chưa gắn tài khoản và chưa có dữ liệu lịch khám liên quan. Thay đổi vai trò/tài khoản và hồ sơ nhân viên được ghi vào `audit_logs`.
+Giao diện admin gồm trang tổng quan, quản lý tài khoản, bác sĩ và lễ tân. Admin tạo tài khoản đăng nhập cho bác sĩ/lễ tân, gán vai trò, khóa/mở khóa tài khoản, và quản lý hồ sơ nhân viên. Hồ sơ bác sĩ có chức năng quản lý lịch làm việc theo thứ trong tuần và các khung giờ. Thay đổi vai trò/tài khoản, hồ sơ và lịch làm việc được ghi vào `audit_logs`.
 
 ## Cài đặt
 
-1. Trong Supabase SQL Editor, chạy `database/005_admin_module.sql` sau các script `001` đến `004` và sau khi nhóm đã tạo đủ 8 bảng.
-2. Gán `role = 'admin'` cho tài khoản được chọn trong `user_accounts` bằng Supabase Table Editor. Chỉ người đang quản lý project Supabase mới được cấp quyền admin lần đầu.
-3. Đăng nhập lại ứng dụng. Tài khoản admin chưa bị khóa sẽ vào giao diện Quản trị viên.
+1. Trong Supabase SQL Editor, chạy các script `001` đến `008` theo thứ tự, sau khi nhóm đã tạo đủ 8 bảng nghiệp vụ.
+2. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ.
+3. Trong Supabase Edge Functions, triển khai function `admin-create-user` bằng mã `database/admin-create-user.ts`; xem [cấu hình tạo tài khoản](database/admin-create-accounts.md). Function dùng biến hệ thống Supabase ở phía server; không đưa service-role key vào WPF.
+4. Gán `role = 'admin'` cho tài khoản được chọn trong `user_accounts` bằng Supabase Table Editor. Chỉ người đang quản lý project Supabase mới được cấp quyền admin lần đầu.
+5. Đăng nhập lại ứng dụng. Tài khoản admin chưa bị khóa sẽ vào giao diện Quản trị viên.
 
-Ứng dụng WPF chỉ dùng publishable key. RPC xác thực `auth.uid()`, vai trò admin và trạng thái khóa trên server trước mỗi thao tác. Giao diện không tạo trực tiếp người dùng trong Supabase Auth; hãy tạo tài khoản đăng nhập qua Supabase Auth/app trước. Để đổi vai trò sang bác sĩ/lễ tân, trước đó cần liên kết `user_id` ở hồ sơ tương ứng. Vai trò patient yêu cầu hồ sơ bệnh nhân đã liên kết. Admin hiện tại và admin hoạt động cuối cùng không thể tự khóa hoặc hạ quyền.
+Ứng dụng WPF chỉ dùng publishable key. RPC xác thực `auth.uid()`, vai trò admin và trạng thái khóa trên server trước mỗi thao tác. Tài khoản nhân viên được tạo qua Edge Function đã xác thực admin; trigger SQL tạo tài khoản, hồ sơ và nhật ký trong cùng transaction. Admin cũng có thể gán tài khoản đã tồn tại vào hồ sơ nhân viên. Vai trò patient yêu cầu hồ sơ bệnh nhân đã liên kết. Admin hiện tại và admin hoạt động cuối cùng không thể tự khóa hoặc hạ quyền.
 
-Hồ sơ bác sĩ có lịch làm việc hoặc lịch khám, và hồ sơ lễ tân đã xác nhận lịch, được giữ lại để bảo toàn khóa ngoại; RPC từ chối xóa các hồ sơ đó.
+Lịch bác sĩ dùng quy ước ISO: Thứ Hai = 1 đến Chủ Nhật = 7. Có thể khai báo nhiều khung giờ mỗi ngày; khung giờ phải kết thúc sau giờ bắt đầu và không được chồng lấn. Hồ sơ bác sĩ có lịch làm việc hoặc lịch khám, và hồ sơ lễ tân đã xác nhận lịch, được giữ lại để bảo toàn khóa ngoại; RPC từ chối xóa các hồ sơ đó.

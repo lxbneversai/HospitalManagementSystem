@@ -32,6 +32,17 @@ public sealed class AdminDoctor
  [JsonPropertyName("email")] public string? Email { get; set; }
  [JsonPropertyName("user_id")] public Guid? UserId { get; set; }
 }
+
+public sealed class AdminDoctorSchedule
+{
+ [JsonPropertyName("day_of_week")] public int DayOfWeek { get; set; }
+ [JsonPropertyName("start_time")] public TimeSpan StartTime { get; set; }
+ [JsonPropertyName("end_time")] public TimeSpan EndTime { get; set; }
+ public string DayLabel => DayOfWeek switch { 1 => "Thứ Hai", 2 => "Thứ Ba", 3 => "Thứ Tư", 4 => "Thứ Năm", 5 => "Thứ Sáu", 6 => "Thứ Bảy", 7 => "Chủ Nhật", _ => "Không hợp lệ" };
+ public string StartLabel => StartTime.ToString(@"hh\:mm");
+ public string EndLabel => EndTime.ToString(@"hh\:mm");
+}
+
 public sealed class AdminReceptionist
 {
  [JsonPropertyName("id")] public Guid Id { get; set; }

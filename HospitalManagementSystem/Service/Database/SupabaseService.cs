@@ -13,6 +13,9 @@ namespace HospitalManagementSystem.Services
         private static readonly string PublishableKey = Environment.GetEnvironmentVariable("SUPABASE_PUBLISHABLE_KEY")
             ?? "sb_publishable_t9CYOHcnsVLT1_tj5SlV8Q_WgTHSBTr";
 
+        public static string FunctionsUrl => ProjectUrl.TrimEnd('/') + "/functions/v1";
+        public static string ClientPublishableKey => PublishableKey;
+
         // Publishable key dùng cho ứng dụng WPF. Quyền dữ liệu được kiểm soát bằng Auth + RLS.
         // Không thay bằng secret/service_role key. Có thể đổi project qua biến môi trường.
         public static Client Client { get; private set; } =
