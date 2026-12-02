@@ -25,6 +25,7 @@
    </StackPanel>
   </DataTemplate>
   <Geometry x:Key="AccountIcon">M 14,7 A 4,4 0 1 1 6,7 A 4,4 0 1 1 14,7 M 3,21 C 3,13 17,13 17,21 M 17,8 H 23 M 20,5 V 11</Geometry>
+  <Geometry x:Key="ProfileIcon">M 16,7 A 4,4 0 1 1 8,7 A 4,4 0 1 1 16,7 M 4,22 C 4,14 20,14 20,22</Geometry>
   <Geometry x:Key="DoctorIcon">M 4,2 V 9 A 5,5 0 0 0 14,9 V 2 M 2,2 H 6 M 12,2 H 16 M 9,14 V 16 A 4,4 0 0 0 17,16 V 12 M 17,12 A 2.5,2.5 0 1 0 17,7 A 2.5,2.5 0 1 0 17,12</Geometry>
   <Geometry x:Key="ReceptionistIcon">M 5,3 H 19 Q 21,3 21,5 V 21 Q 21,23 19,23 H 5 Q 3,23 3,21 V 5 Q 3,3 5,3 Z M 15,9 A 3,3 0 1 1 9,9 A 3,3 0 1 1 15,9 M 7,19 C 7,13 17,13 17,19 Z</Geometry>
   <Style x:Key="AdminHomeIcon" TargetType="Path">
@@ -73,7 +74,7 @@
      </Border>
      <ItemsControl ItemsSource="{Binding}" Margin="-7,0,-7,0">
       <ItemsControl.ItemsPanel>
-       <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+       <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
        <DataTemplate>
@@ -121,6 +122,9 @@
       <Button Tag="home" Style="{StaticResource WorkspaceNavButton}" Click="Navigate_Click" AutomationProperties.Name="Trang chủ">
        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Viewbox Width="22" Height="22"><Path Fill="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}" Data="M 1,10 L 12,1 23,10 21,13 20,12 V 23 H 14 V 16 H 10 V 23 H 4 V 12 L 3,13 Z"/></Viewbox><TextBlock Grid.Column="2" Text="Trang chủ" VerticalAlignment="Center" TextWrapping="Wrap"/></Grid>
       </Button>
+      <Button Tag="profile" Style="{StaticResource WorkspaceNavButton}" Click="Navigate_Click" AutomationProperties.Name="Thông tin cá nhân">
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Viewbox Width="22" Height="22"><Path Style="{StaticResource WorkspaceNavIcon}" Data="M 16,6 A 4,4 0 1 1 8,6 A 4,4 0 1 1 16,6 M 4,22 V 20 C 4,13 20,13 20,20 V 22 Z"/></Viewbox><TextBlock Grid.Column="2" Text="Thông tin cá nhân" VerticalAlignment="Center" TextWrapping="Wrap"/></Grid>
+      </Button>
       <Button Tag="accounts" Style="{StaticResource WorkspaceNavButton}" Click="Navigate_Click" AutomationProperties.Name="Quản lý tài khoản">
        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Viewbox Width="22" Height="22"><Path Style="{StaticResource WorkspaceNavIcon}" Data="{StaticResource AccountIcon}"/></Viewbox><TextBlock Grid.Column="2" Text="Quản lý tài khoản" VerticalAlignment="Center" TextWrapping="Wrap"/></Grid>
       </Button>
@@ -139,7 +143,7 @@
     <Button x:Name="ReloadButton" Content="Tải lại" Style="{StaticResource LinkButton}" Click="Reload_Click" Margin="0,0,22,0" Visibility="Collapsed"/>
     <Image Source="{StaticResource WorkspaceAvatar}" Width="42" Height="42" Margin="0,0,12,0"/>
     <StackPanel VerticalAlignment="Center">
-     <TextBlock Text="Quản trị viên" FontSize="15.5" MaxWidth="220" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+     <TextBlock x:Name="UserNameText" Text="Quản trị viên" FontSize="15.5" MaxWidth="220" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
      <TextBlock Text="Quản trị hệ thống" Foreground="#6A7E9A" FontSize="12" Margin="0,3,0,0"/>
     </StackPanel>
    </StackPanel>

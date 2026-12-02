@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Controls.Primitives;
+using HospitalManagementSystem.Views.Auth;
 using HospitalManagementSystem.Models.Doctor;
 using HospitalManagementSystem.Services;
 
@@ -38,9 +39,9 @@ public partial class DoctorShell
     {
         var window = Dialog("Đổi mật khẩu", 520);
         var body = new StackPanel { Margin = new Thickness(26) }; window.Content = body;
-        var current = PasswordField(body, "Mật khẩu hiện tại");
-        var next = PasswordField(body, "Mật khẩu mới");
-        var confirm = PasswordField(body, "Xác nhận mật khẩu mới");
+        var current = CreatePasswordField(body, "Mật khẩu hiện tại");
+        var next = CreatePasswordField(body, "Mật khẩu mới");
+        var confirm = CreatePasswordField(body, "Xác nhận mật khẩu mới");
         body.Children.Add(new TextBlock { Text = "Mật khẩu mới cần có ít nhất 8 ký tự.", Foreground = new SolidColorBrush(Color.FromRgb(103, 130, 162)), Margin = new Thickness(0, 2, 0, 12) });
         body.Children.Add(Button("Lưu mật khẩu mới", async () =>
         {
@@ -50,10 +51,10 @@ public partial class DoctorShell
         window.ShowDialog();
     }
 
-    private static PasswordBox PasswordField(Panel panel, string label)
+    private static PasswordField CreatePasswordField(Panel panel, string label)
     {
         panel.Children.Add(new TextBlock { Text = label, Foreground = new SolidColorBrush(Color.FromRgb(70, 98, 133)), Margin = new Thickness(0, 8, 0, 5) });
-        var box = new PasswordBox { MinHeight = 44, Padding = new Thickness(12, 10, 12, 10), FontSize = 14, BorderBrush = new SolidColorBrush(Color.FromRgb(213, 227, 242)), BorderThickness = new Thickness(1) };
+        var box = new PasswordField { Placeholder = "Nhập " + label.ToLowerInvariant() };
         panel.Children.Add(box); return box;
     }
 

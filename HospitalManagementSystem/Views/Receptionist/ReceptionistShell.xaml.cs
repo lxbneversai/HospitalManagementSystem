@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using HospitalManagementSystem.Models.Receptionist;
 using HospitalManagementSystem.Services;
+using HospitalManagementSystem.Views.Shared;
 
 namespace HospitalManagementSystem.Views.Receptionist;
 
@@ -61,9 +62,17 @@ public partial class ReceptionistShell : UserControl
     {
         SetProfile(await Service.GetProfileAsync());
 
-        UserControl page;
+        UIElement page;
         switch (route)
         {
+            case "profile":
+                page = PersonalProfileView.Build("Thông tin nhân viên lễ tân",
+                [
+                    ("Họ và tên", Profile.FullName), ("Mã nhân viên", Profile.EmployeeCode),
+                    ("Số điện thoại", Profile.Phone), ("Email", Profile.Email),
+                    ("Ca làm việc", Profile.WorkShift)
+                ], Notify);
+                break;
             case "patients":
                 var patients = new PatientsPage(this);
                 await patients.LoadAsync();
@@ -98,6 +107,7 @@ public partial class ReceptionistShell : UserControl
 
         (PageTitle.Text, PageSubtitle.Text) = route switch
         {
+            "profile" => ("Thông tin cá nhân", "Xem hồ sơ nhân viên và cập nhật mật khẩu đăng nhập"),
             "patients" => ("Quản lý bệnh nhân", "Tra cứu và quản lý thông tin bệnh nhân"),
             "search" => ("Tra cứu lịch khám", "Tìm lịch khám theo bác sĩ, bệnh nhân hoặc khoảng ngày"),
             "confirm" => ("Xác nhận lịch khám", "Danh sách lịch hẹn đang chờ xác nhận"),

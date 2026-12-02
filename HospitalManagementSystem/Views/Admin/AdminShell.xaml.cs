@@ -5,6 +5,8 @@ using System.Windows.Data;
 using System.Windows.Media;
 using HospitalManagementSystem.Models.Admin;
 using HospitalManagementSystem.Services;
+using HospitalManagementSystem.Views.Auth;
+using HospitalManagementSystem.Views.Shared;
 namespace HospitalManagementSystem.Views.Admin;
 public partial class AdminShell : UserControl
 {
@@ -19,13 +21,18 @@ public partial class AdminShell : UserControl
  private async void SignOut_Click(object sender,RoutedEventArgs e)=>await RunAsync(async()=>{await AuthenticationService.SignOutAsync();SignedOut?.Invoke();});
  private async Task NavigateAsync(string route)=>await RunAsync(async()=>
  {
-  var (title, subtitle) = route switch
+  bool isHome = route == "home";
+  if (route == "profile")
   {
-   "accounts" => ("Quản lý tài khoản", "Phân quyền và cập nhật trạng thái tài khoản nhân viên"),
-   "doctors" => ("Quản lý bác sĩ", "Xem, thêm mới và cập nhật thông tin bác sĩ"),
-   "receptionists" => ("Quản lý lễ tân", "Xem, thêm mới và cập nhật thông tin nhân viên lễ tân"),
-   _ => ("Trang chủ", "")
-  };
+   var (id, email) = await PersonalAccountService.GetCurrentAsync();
+   UserNameText.Text = email;
+   PageHost.ContentTemplate = null;
+   PageHost.Content = PersonalProfileView.Build("Thông tin quản trị viên",
+    [("Vai trò", "Quản trị viên"), ("Email đăng nhập", email), ("Mã tài khoản", id.ToString())], Notify);
+  }
+  else
+  {
+  UserNameText.Text = "Quản trị viên";
   object content = route switch
   {
    "accounts" => await BuildAccountsAsync(),
@@ -33,14 +40,14 @@ public partial class AdminShell : UserControl
    "receptionists" => await BuildReceptionistsAsync(),
    _ => BuildHomeCards()
   };
-  bool isHome = route == "home";
   PageHost.ContentTemplate = isHome ? (DataTemplate)FindResource("AdminHome") : null;
   PageHost.Content = content;
+  }
   _route = route;
-  PageTitle.Text = title;
-  PageSubtitle.Text = subtitle;
+  PageTitle.Text = route == "profile" ? "Thông tin cá nhân" : route == "accounts" ? "Quản lý tài khoản" : route == "doctors" ? "Quản lý bác sĩ" : route == "receptionists" ? "Quản lý lễ tân" : "Trang chủ";
+  PageSubtitle.Text = route == "profile" ? "Xem thông tin tài khoản và cập nhật mật khẩu đăng nhập" : route == "accounts" ? "Phân quyền và cập nhật trạng thái tài khoản nhân viên" : route == "doctors" ? "Xem, thêm mới và cập nhật thông tin bác sĩ" : route == "receptionists" ? "Xem, thêm mới và cập nhật thông tin nhân viên lễ tân" : "";
   PageTitle.Visibility = PageSubtitle.Visibility = ReloadButton.Visibility =
-   isHome ? Visibility.Collapsed : Visibility.Visible;
+  isHome ? Visibility.Collapsed : Visibility.Visible;
   Workspace.ScrollToTop();
   foreach(Button b in NavigationPanel.Children){bool active=(string)b.Tag==route;b.Background=active?(Brush)FindResource("WorkspaceSelectionBrush"):Brushes.Transparent;b.Foreground=(Brush)FindResource(active?"WorkspaceAccentBrush":"WorkspaceNavTextBrush");b.BorderBrush=active?(Brush)FindResource("WorkspaceAccentBrush"):Brushes.Transparent;}
  });
@@ -48,6 +55,8 @@ public partial class AdminShell : UserControl
 
  private AdminHomeCard[] BuildHomeCards() =>
  [
+  new("profile", "Thông tin cá nhân", "Xem tài khoản và cập nhật mật khẩu",
+   (Geometry)FindResource("ProfileIcon"), new SolidColorBrush(Color.FromRgb(225, 239, 255)), new SolidColorBrush(Color.FromRgb(24, 119, 230))),
   new("accounts", "Quản lý tài khoản", "Gán vai trò và khóa hoặc mở khóa tài khoản",
    (Geometry)FindResource("AccountIcon"), new SolidColorBrush(Color.FromRgb(225, 239, 255)), new SolidColorBrush(Color.FromRgb(24, 119, 230))),
   new("doctors", "Quản lý bác sĩ", "Xem và cập nhật thông tin bác sĩ",
@@ -276,7 +285,7 @@ public partial class AdminShell : UserControl
  private void ShowDoctorDetails(AdminDoctor d)=>MessageBox.Show($"Mã bác sĩ: {d.DoctorCode}\nHọ tên: {d.FullName}\nChuyên khoa: {d.Specialty}\nSố điện thoại: {d.Phone}\nEmail: {d.Email??"—"}","Thông tin bác sĩ",MessageBoxButton.OK,MessageBoxImage.Information);
  private void ShowReceptionistDetails(AdminReceptionist r)=>MessageBox.Show($"Mã nhân viên: {r.EmployeeCode}\nHọ tên: {r.FullName}\nSố điện thoại: {r.Phone}\nEmail: {r.Email??"—"}\nCa làm: {r.WorkShift??"—"}","Thông tin lễ tân",MessageBoxButton.OK,MessageBoxImage.Information);
  private TextBox FormField(Panel panel,string label,string? value){panel.Children.Add(new TextBlock{Text=label,FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=new SolidColorBrush(Color.FromRgb(82,111,148)),Margin=new Thickness(0,8,0,5)});var box=Input("",value);panel.Children.Add(box);return box;}
- private static PasswordBox AddPasswordField(Panel panel,string label){panel.Children.Add(new TextBlock{Text=label,FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=new SolidColorBrush(Color.FromRgb(82,111,148)),Margin=new Thickness(0,8,0,5)});var box=new PasswordBox{MinHeight=40,Padding=new Thickness(10,8,10,8),FontSize=14};panel.Children.Add(box);return box;}
+ private static PasswordField AddPasswordField(Panel panel,string label){panel.Children.Add(new TextBlock{Text=label,FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=new SolidColorBrush(Color.FromRgb(82,111,148)),Margin=new Thickness(0,8,0,5)});var box=new PasswordField{Placeholder="Nhập "+label.ToLowerInvariant()};panel.Children.Add(box);return box;}
  private UIElement DialogContent(Panel form,Func<Task> save)
  {var root=new StackPanel{Margin=new Thickness(24)};root.Children.Add(form);var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,14,0,0)};var cancel=SecondaryButton("Hủy",()=>Window.GetWindow(root)?.Close());var ok=PrimaryButton("Lưu",()=>_ = SaveAsync());actions.Children.Add(cancel);actions.Children.Add(ok);root.Children.Add(actions);return root; async Task SaveAsync(){try{await save();}catch(Exception ex){MessageBox.Show(AdminService.GetMessage(ex),"Không thể lưu",MessageBoxButton.OK,MessageBoxImage.Warning);}} }
  private static Window Dialog(string title)=>new(){Title=title,Width=500,SizeToContent=SizeToContent.Height,MaxHeight=SystemParameters.WorkArea.Height-60,WindowStartupLocation=WindowStartupLocation.CenterOwner,Owner=Application.Current.MainWindow,ResizeMode=ResizeMode.CanResize,Background=Brushes.White,FontFamily=new FontFamily("Segoe UI")};

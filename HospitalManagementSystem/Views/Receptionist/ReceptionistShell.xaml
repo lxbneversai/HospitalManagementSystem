@@ -28,6 +28,13 @@
         <TextBlock Grid.Column="2" Text="Trang chủ" VerticalAlignment="Center" TextWrapping="Wrap"/>
        </Grid>
       </Button>
+      <Button Tag="profile" Style="{StaticResource WorkspaceNavButton}" Click="Navigate_Click" AutomationProperties.Name="Thông tin cá nhân">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Viewbox Width="22" Height="22"><Path Style="{StaticResource WorkspaceNavIcon}" Data="M 16,6 A 4,4 0 1 1 8,6 A 4,4 0 1 1 16,6 M 4,22 V 20 C 4,13 20,13 20,20 V 22 Z"/></Viewbox>
+        <TextBlock Grid.Column="2" Text="Thông tin cá nhân" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       </Grid>
+      </Button>
       <Button Tag="patients" Style="{StaticResource WorkspaceNavButton}" Click="Navigate_Click" AutomationProperties.Name="Quản lý bệnh nhân">
        <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

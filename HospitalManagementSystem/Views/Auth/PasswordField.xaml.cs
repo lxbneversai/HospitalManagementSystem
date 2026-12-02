@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace HospitalManagementSystem.Views.Auth;
 
@@ -73,7 +74,10 @@ public partial class PasswordField : UserControl
     {
         HiddenInput.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
         VisibleInput.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        VisibilityButton.Content = visible ? "Ẩn" : "Hiện";
+        VisibilityIcon.Data = Geometry.Parse(visible
+            ? "M 1,12 C 4,6 8,3 12,3 C 16,3 20,6 23,12 C 20,18 16,21 12,21 C 8,21 4,18 1,12 Z M 12,8 A 4,4 0 1 0 12,16 A 4,4 0 1 0 12,8 Z M 3,3 L 21,21"
+            : "M 1,12 C 4,6 8,3 12,3 C 16,3 20,6 23,12 C 20,18 16,21 12,21 C 8,21 4,18 1,12 Z M 12,8 A 4,4 0 1 0 12,16 A 4,4 0 1 0 12,8 Z");
+        VisibilityButton.ToolTip = visible ? "Ẩn mật khẩu" : "Hiện mật khẩu";
         System.Windows.Automation.AutomationProperties.SetName(VisibilityButton, visible ? "Ẩn mật khẩu" : "Hiện mật khẩu");
     }
 }

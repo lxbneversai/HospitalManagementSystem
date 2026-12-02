@@ -11,7 +11,7 @@
 
 	<UserControl.Resources>
 		<ResourceDictionary>
-			<!-- Style cho 4 thẻ chức năng trên Trang chủ lễ tân -->
+		<!-- Style cho các thẻ chức năng trên Trang chủ lễ tân -->
 			<Style x:Key="ReceptionistActionCard" TargetType="Button">
 				<Setter Property="Background" Value="White"/>
 				<Setter Property="BorderBrush" Value="#E2ECF6"/>
@@ -98,8 +98,8 @@
 			</Grid>
 		</Border>
 
-		<!-- 4 THẺ CHỨC NĂNG CỦA LỄ TÂN -->
-		<UniformGrid Columns="4" Margin="-8,0,-8,0">
+		<!-- CÁC THẺ CHỨC NĂNG CỦA LỄ TÂN -->
+		<UniformGrid Columns="3" Margin="-8,0,-8,0">
 			<!-- Thẻ 1: Quản lý bệnh nhân -->
 			<Button Style="{StaticResource ReceptionistActionCard}"
                     Margin="8,0"
@@ -280,6 +280,32 @@
                                Foreground="#6E849B"
                                HorizontalAlignment="Right"
                                Margin="0,10,0,0"/>
+				</Grid>
+			</Button>
+
+			<!-- Thẻ 5: Thông tin cá nhân -->
+			<Button Style="{StaticResource ReceptionistActionCard}"
+                    Margin="8,0"
+                    MinHeight="195"
+                    Tag="profile"
+                    Click="Card_Click"
+                    AutomationProperties.Name="Thông tin cá nhân">
+				<Grid>
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="*"/>
+						<RowDefinition Height="Auto"/>
+					</Grid.RowDefinitions>
+					<Border Width="52" Height="52" CornerRadius="12" Background="#E4F0FF" HorizontalAlignment="Left">
+						<Canvas Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+							<Ellipse Width="9" Height="9" Canvas.Left="7.5" Canvas.Top="2.5" Stroke="#2563EB" StrokeThickness="2"/>
+							<Path Data="M 3,22 C 3,16.5 7,13.5 12,13.5 C 17,13.5 21,16.5 21,22" Stroke="#2563EB" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+						</Canvas>
+					</Border>
+					<TextBlock Grid.Row="1" Text="Thông tin cá nhân" FontSize="16" FontWeight="Bold" Foreground="#172B4D" Margin="0,18,0,8" TextWrapping="Wrap"/>
+					<TextBlock Grid.Row="2" Text="Xem hồ sơ và cập nhật mật khẩu tài khoản" FontSize="13.5" Foreground="#5E738B" LineHeight="20" TextWrapping="Wrap"/>
+					<TextBlock Grid.Row="3" Text="→" FontSize="16" Foreground="#6E849B" HorizontalAlignment="Right" Margin="0,10,0,0"/>
 				</Grid>
 			</Button>
 		</UniformGrid>
