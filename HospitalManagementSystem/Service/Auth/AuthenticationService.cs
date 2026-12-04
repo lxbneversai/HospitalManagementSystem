@@ -63,7 +63,7 @@ public static class AuthenticationService
     {
         GotrueException auth => auth.ErrorCode switch
         {
-            "invalid_credentials" => "Email hoặc mật khẩu không đúng.",
+            "invalid_credentials" => "Email hoặc mật khẩu không chính xác. Vui lòng thử lại",
             "email_not_confirmed" => "Email chưa được xác nhận. Vui lòng mở email xác nhận, bấm liên kết rồi đăng nhập lại.",
             "user_already_exists" or "email_exists" => "Email đã được đăng ký. Vui lòng đăng nhập hoặc đặt lại mật khẩu.",
             "weak_password" => "Mật khẩu chưa đáp ứng yêu cầu bảo mật. Hãy dùng mật khẩu mạnh hơn.",

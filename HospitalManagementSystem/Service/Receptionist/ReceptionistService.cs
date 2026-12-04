@@ -34,6 +34,27 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
     public Task<List<ReceptionistPatient>> GetPatientsAsync() =>
         ReadAllPagesAsync(offset => CallAsync<ReceptionistPatient>("hms_receptionist_patients", new { p_offset = offset }));
 
+    public static List<ReceptionistPatient> FilterPatients(IEnumerable<ReceptionistPatient> patients, string query)
+    {
+        ArgumentNullException.ThrowIfNull(patients);
+        query = query.Trim();
+        var compare = CultureInfo.GetCultureInfo("vi-VN").CompareInfo;
+        string Normalize(string value) => value.Replace('đ', 'd').Replace('Đ', 'D');
+        bool Contains(string? value) => !string.IsNullOrEmpty(value) &&
+            compare.IndexOf(Normalize(value), Normalize(query), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+        bool MatchesPhone(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            var digits = AuthValidation.NormalizePhone(query);
+            if (!digits.Any(char.IsAsciiDigit)) return false;
+            static string LocalNumber(string phone) => phone.StartsWith("+84", StringComparison.Ordinal) ? "0" + phone[3..] : phone;
+            return LocalNumber(AuthValidation.NormalizePhone(value)).Contains(LocalNumber(digits), StringComparison.Ordinal);
+        }
+
+        return patients.Where(patient => query.Length == 0 || Contains(patient.FullName) || MatchesPhone(patient.Phone)
+            || Contains(patient.CodeDisplay) || patient.Id.ToString().Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
     public async Task<ReceptionistPatient> CreatePatientAsync(
         string fullName, DateTime dateOfBirth, string gender,
         string phone, string? email, string? address, string? medicalHistory)

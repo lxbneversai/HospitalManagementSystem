@@ -118,6 +118,20 @@ begin
 end;
 $$;
 
+-- Lịch tuần dùng khi bệnh nhân mở thông tin bác sĩ trước khi chọn ngày khám.
+create or replace function public.hms_patient_doctor_schedule(p_doctor_id uuid)
+returns table(day_of_week integer,start_time time,end_time time)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.hms_patient_require_user();
+    if not exists(select 1 from public.hms_patient_doctors() d where d.id=p_doctor_id) then
+        raise exception 'HMS: Không tìm thấy bác sĩ phù hợp.';
+    end if;
+    return query select s.day_of_week,s.start_time,s.end_time from public.doctor_schedules s
+        where s.doctor_id=p_doctor_id order by s.day_of_week,s.start_time;
+end;
+$$;
+
 create or replace function public.hms_patient_available_slots(p_doctor_id uuid,p_date date)
 returns table(slot_time time)
 language plpgsql stable security definer set search_path = '' as $$
@@ -262,6 +276,11 @@ begin
 end;
 $$;
 
+-- Nhật ký chỉ được ghi bên trong các RPC SECURITY DEFINER; client không được sửa/xóa trực tiếp.
+drop policy if exists hms_audit_logs_rpc_only on public.audit_logs;
+create policy hms_audit_logs_rpc_only on public.audit_logs as restrictive for all to authenticated
+    using (false) with check (false);
+
 -- Không để mặc định EXECUTE cho PUBLIC trên các hàm security definer.
 revoke all on function public.hms_slot_minutes() from public,anon,authenticated;
 revoke all on function public.hms_is_patient_account() from public,anon,authenticated;
@@ -276,7 +295,7 @@ declare f record;
 begin
     for f in select p.oid::regprocedure as signature from pg_proc p join pg_namespace n on n.oid=p.pronamespace
         where n.nspname='public' and p.proname in ('hms_patient_ensure_profile','hms_patient_update_profile',
-            'hms_patient_doctors','hms_patient_available_slots','hms_patient_appointments',
+            'hms_patient_doctors','hms_patient_doctor_schedule','hms_patient_available_slots','hms_patient_appointments',
             'hms_patient_book','hms_patient_cancel','hms_patient_records') loop
         execute format('revoke all on function %s from public,anon,authenticated',f.signature);
         execute format('grant execute on function %s to authenticated',f.signature);

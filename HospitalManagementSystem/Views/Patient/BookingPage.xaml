@@ -9,6 +9,7 @@
   <TextBlock Text="Bác sĩ" Style="{StaticResource PatientLabel}" Margin="0,20,0,7"/>
   <ComboBox x:Name="DoctorInput" Tag="Chọn bác sĩ" Style="{StaticResource PatientSelect}" DisplayMemberPath="DisplayName" SelectionChanged="Doctor_Changed"/>
   <TextBlock x:Name="DoctorMessage" Foreground="#8293A5" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+  <TextBlock x:Name="DoctorScheduleMessage" Foreground="#8293A5" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
   <Grid Margin="0,20,0,0">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <StackPanel><TextBlock Text="Ngày khám" Style="{StaticResource PatientLabel}"/><DatePicker x:Name="DateInput" Height="45" Style="{StaticResource BirthDatePicker}" SelectedDateChanged="Date_Changed" DateValidationError="Date_Error"/></StackPanel>

@@ -51,34 +51,35 @@ public partial class MainWindow : Window
         try
         {
             var account = await UserAccountService.Default.GetCurrentAsync();
-            if (account.IsLocked)
+            var workspace = UserWorkspaceRouter.Resolve(account.Role, account.IsLocked);
+            if (workspace == UserWorkspace.Locked)
             {
                 await SupabaseService.Client.Auth.SignOut(Supabase.Gotrue.Constants.SignOutScope.Local);
-                ShowLogin(user.Email ?? "", "Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên.");
+                ShowLogin(user.Email ?? "", "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên để được hỗ trợ");
                 return;
             }
-            if (account.Role == "patient")
+            if (workspace == UserWorkspace.Patient)
             {
                 var view = new PatientShell();
                 view.SignedOut += () => ShowLogin();
                 AuthHost.Content = view;
                 return;
             }
-            if (account.Role == "doctor")
+            if (workspace == UserWorkspace.Doctor)
             {
                 var view = new DoctorShell();
                 view.SignedOut += () => ShowLogin();
                 AuthHost.Content = view;
                 return;
             }
-            if (account.Role == "receptionist")
+            if (workspace == UserWorkspace.Receptionist)
             {
                 var view = new ReceptionistShell();
                 view.SignedOut += () => ShowLogin();
                 AuthHost.Content = view;
                 return;
             }
-            if (account.Role == "admin")
+            if (workspace == UserWorkspace.Admin)
             {
                 var view = new AdminShell();
                 view.SignedOut += () => ShowLogin();

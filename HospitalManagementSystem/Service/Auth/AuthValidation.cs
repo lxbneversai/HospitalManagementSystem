@@ -8,6 +8,11 @@ namespace HospitalManagementSystem.Services;
 /// </summary>
 internal static class AuthValidation
 {
+    public static bool IsRequiredText(string? value) => !string.IsNullOrWhiteSpace(value);
+    public static bool HasRequiredPassword(string? password) => !string.IsNullOrEmpty(password);
+    public static bool IsPasswordLongEnough(string? password) => password?.Length >= 8;
+    public static bool PasswordsMatch(string? password, string? confirmation) => password == confirmation;
+
     // Dùng chung ở biểu mẫu và dịch vụ để chỉ chấp nhận hai lựa chọn Nam, Nữ.
     public static bool IsGender(string? gender) => gender is "Nam" or "Nữ";
 

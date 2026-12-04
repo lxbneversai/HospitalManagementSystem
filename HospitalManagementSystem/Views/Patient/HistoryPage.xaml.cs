@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using HospitalManagementSystem.Models.Patient;
+using HospitalManagementSystem.Services;
 
 namespace HospitalManagementSystem.Views.Patient;
 public partial class HistoryPage : UserControl
@@ -22,10 +23,22 @@ public partial class HistoryPage : UserControl
         SpecialtyInput.SelectedIndex=0; _ready=true; Filter();
     }
     private void Filter_Changed(object sender,SelectionChangedEventArgs e) { if(_ready) Filter(); }
+    private void DateFilter_Changed(object? sender,SelectionChangedEventArgs e) { if(_ready) Filter(); }
     private void Filter()
     {
-        var rows=_items.Where(r=>SpecialtyInput.SelectedIndex<=0 || r.Specialty==(string?)SpecialtyInput.SelectedItem).ToList();
+        var from=FromDateInput.SelectedDate ?? DateTime.MinValue;
+        var to=ToDateInput.SelectedDate ?? DateTime.MaxValue;
+        if(from.Date>to.Date)
+        {
+            RecordsTable.ItemsSource=null;
+            EmptyText.Text="Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.";
+            EmptyText.Visibility=Visibility.Visible;
+            return;
+        }
+        var rows=PatientService.FilterRecordsByDateRange(_items,from,to)
+            .Where(r=>SpecialtyInput.SelectedIndex<=0 || r.Specialty==(string?)SpecialtyInput.SelectedItem).ToList();
         RecordsTable.ItemsSource=rows; EmptyText.Visibility=rows.Count==0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text="Không tìm thấy hồ sơ trong khoảng ngày đã chọn.";
     }
     private void Detail_Click(object sender,RoutedEventArgs e) { if(((FrameworkElement)sender).DataContext is PatientMedicalRecord item) ShowDetail(item); }
     private void Table_DoubleClick(object sender,MouseButtonEventArgs e)

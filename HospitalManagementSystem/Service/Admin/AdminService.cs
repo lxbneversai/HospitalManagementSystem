@@ -4,11 +4,12 @@ using System.Text.Json;
 using HospitalManagementSystem.Models.Admin;
 using Supabase.Postgrest.Exceptions;
 namespace HospitalManagementSystem.Services;
-public sealed class AdminService(Supabase.Client client, Func<Task> initialize)
+public sealed class AdminService(Supabase.Client client, Func<Task> initialize, HttpClient? functionHttp = null)
 {
  public static AdminService Default { get; } = new(SupabaseService.Client, SupabaseService.InitializeAsync);
  private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
- private static readonly HttpClient FunctionHttp = new();
+ private static readonly HttpClient DefaultFunctionHttp = new();
+ private HttpClient FunctionHttp => functionHttp ?? DefaultFunctionHttp;
  private async Task<List<T>> CallAsync<T>(string name, object? parameters = null)
  {
   await initialize();
@@ -108,7 +109,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize)
  {
   if (id == Guid.Empty) throw new ArgumentException("Không xác định được tài khoản.");
   if (id == CurrentUserId)
-   throw new InvalidOperationException("Không thể thay đổi vai trò hoặc khóa tài khoản admin đang đăng nhập.");
+   throw new InvalidOperationException("Không thể khóa hoặc hạ quyền admin cuối cùng.");
  }
  public async Task UpdateAccountAsync(Guid id, string role, bool isLocked)
  {

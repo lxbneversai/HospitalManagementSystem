@@ -8,6 +8,12 @@
   <DockPanel Margin="0,0,0,18"><ComboBox DockPanel.Dock="Right" x:Name="SpecialtyInput" Style="{StaticResource PatientSelect}" Width="230" SelectionChanged="Filter_Changed"/>
    <TextBlock Text="Danh sách lịch sử khám" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
   </DockPanel>
+  <StackPanel Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
+   <TextBlock Text="Từ ngày" VerticalAlignment="Center" Margin="0,0,8,0"/>
+   <DatePicker x:Name="FromDateInput" Width="145" SelectedDateChanged="DateFilter_Changed"/>
+   <TextBlock Text="Đến ngày" VerticalAlignment="Center" Margin="16,0,8,0"/>
+   <DatePicker x:Name="ToDateInput" Width="145" SelectedDateChanged="DateFilter_Changed"/>
+  </StackPanel>
   <DataGrid x:Name="RecordsTable" Style="{StaticResource PatientTable}" MaxHeight="440" MouseDoubleClick="Table_DoubleClick">
    <DataGrid.Columns>
     <DataGridTextColumn Header="Ngày khám" Binding="{Binding DateLabel}" Width="*"/>

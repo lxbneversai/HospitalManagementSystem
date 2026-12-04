@@ -1,17 +1,15 @@
 using System.Net.Http;
-using Supabase.Gotrue;
 using Supabase.Gotrue.Exceptions;
-using static Supabase.Gotrue.Constants;
 
 namespace HospitalManagementSystem.Services;
 
 /// <summary>
 /// Khôi phục mật khẩu bằng email OTP. API stateless giữ phiên khôi phục tách khỏi phiên đăng nhập chính.
 /// </summary>
-public sealed class PasswordRecoveryService(Api api, Func<string, Task<bool>> accountExists)
+public sealed class PasswordRecoveryService(IPasswordAuthApi api, Func<string, Task<bool>> accountExists)
 {
     private string? _email;
-    private Session? _session;
+    private PasswordAuthSession? _session;
 
     // Gửi qua mẫu Reset Password có {{ .Token }}; Supabase dùng Custom SMTP đã cấu hình.
     // Không dùng SignInWithOtp vì đây là khôi phục tài khoản cũ, không phải tạo/đăng nhập tài khoản.
@@ -25,7 +23,7 @@ public sealed class PasswordRecoveryService(Api api, Func<string, Task<bool>> ac
         if (!await accountExists(email))
             throw new ArgumentException("Email chưa được đăng ký trong hệ thống.");
         if (_session != null) await CancelAsync();
-        await api.ResetPasswordForEmail(email);
+        await api.ResetPasswordForEmailAsync(email);
         _email = email;
     }
 
@@ -38,8 +36,8 @@ public sealed class PasswordRecoveryService(Api api, Func<string, Task<bool>> ac
             throw new ArgumentException("Vui lòng nhập mã OTP gồm 6 chữ số.");
 
         // Chỉ nhận phiên do Supabase xác thực đúng loại Recovery, không tự kiểm tra mã ở máy người dùng.
-        var session = await api.VerifyEmailOTP(_email, otp, EmailOtpType.Recovery);
-        if (session?.User == null || string.IsNullOrEmpty(session.AccessToken))
+        var session = await api.VerifyRecoveryOtpAsync(_email, otp);
+        if (session is null || string.IsNullOrEmpty(session.AccessToken))
             throw new InvalidOperationException("Không nhận được phiên khôi phục hợp lệ.");
         _session = session;
     }
@@ -50,8 +48,8 @@ public sealed class PasswordRecoveryService(Api api, Func<string, Task<bool>> ac
         var session = _session ?? throw new InvalidOperationException("Cần xác thực OTP trước khi đổi mật khẩu.");
         if (password.Length < 8)
             throw new ArgumentException("Mật khẩu phải có ít nhất 8 ký tự.");
-        var user = await api.UpdateUser(session.AccessToken!, new UserAttributes { Password = password });
-        if (user == null || user.Id != session.User!.Id)
+        var userId = await api.UpdatePasswordAsync(session.AccessToken, password);
+        if (userId is null || userId != session.UserId)
             throw new InvalidOperationException("Không nhận được phản hồi đổi mật khẩu hợp lệ.");
 
         // Chỉ báo đổi thành công sau UpdateUser; lỗi thu hồi phiên không được báo thành lỗi đổi mật khẩu.
@@ -64,7 +62,7 @@ public sealed class PasswordRecoveryService(Api api, Func<string, Task<bool>> ac
         _session = null;
         _email = null;
         if (session == null) return;
-        try { await api.SignOut(session.AccessToken!, SignOutScope.Local); }
+        try { await api.SignOutLocalAsync(session.AccessToken); }
         // Luôn bỏ token trong bộ nhớ khi hủy/hoàn tất, kể cả lúc mạng mất kết nối.
         // API không có bộ lưu phiên hay tự làm mới token; không ảnh hưởng phiên của thiết bị khác.
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or GotrueException) { }

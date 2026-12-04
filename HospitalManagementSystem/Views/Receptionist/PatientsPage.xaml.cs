@@ -43,14 +43,7 @@ public partial class PatientsPage : UserControl
 
     private void Filter()
     {
-        var search = SearchInput.Text.Trim();
-        var rows = _items.Where(p =>
-            string.IsNullOrEmpty(search) ||
-            ReceptionistUi.Contains(p.FullName, search) ||
-            ReceptionistUi.MatchesPhone(p.Phone, search) ||
-            ReceptionistUi.Contains(p.CodeDisplay, search) ||
-            p.Id.ToString().Contains(search, StringComparison.OrdinalIgnoreCase)
-        ).ToList();
+        var rows = ReceptionistService.FilterPatients(_items, SearchInput.Text);
 
         PatientsTable.ItemsSource = rows;
         EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

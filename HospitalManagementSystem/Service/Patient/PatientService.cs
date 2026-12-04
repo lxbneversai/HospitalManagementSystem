@@ -8,7 +8,7 @@ namespace HospitalManagementSystem.Services;
 
 /// <summary>Tất cả dữ liệu bệnh nhân qua RPC có kiểm tra auth.uid(), vai trò và trạng thái khóa trên server.</summary>
 public sealed class PatientService(Supabase.Client client, Func<Task> initialize,
-    Func<Supabase.Gotrue.Api>? passwordApiFactory = null)
+    Func<IPasswordAuthApi>? passwordApiFactory = null)
 {
     public static PatientService Default { get; } = new(SupabaseService.Client, SupabaseService.InitializeAsync);
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -39,6 +39,17 @@ public sealed class PatientService(Supabase.Client client, Func<Task> initialize
     }
 
     public Task<List<PatientDoctor>> GetDoctorsAsync() => CallAsync<PatientDoctor>("hms_patient_doctors");
+    public Task<List<PatientDoctorSchedule>> GetDoctorScheduleAsync(Guid doctorId) =>
+        CallAsync<PatientDoctorSchedule>("hms_patient_doctor_schedule", new { p_doctor_id = doctorId });
+    public static List<PatientDoctor> FilterDoctors(IEnumerable<PatientDoctor> doctors, string? specialty, string? search)
+    {
+        ArgumentNullException.ThrowIfNull(doctors);
+        var query = search?.Trim() ?? "";
+        var compare = CultureInfo.GetCultureInfo("vi-VN").CompareInfo;
+        return doctors.Where(doctor => (string.IsNullOrWhiteSpace(specialty) || doctor.Specialty == specialty)
+            && compare.IndexOf(doctor.FullName, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0).ToList();
+    }
+
     public Task<List<AvailableSlot>> GetSlotsAsync(Guid doctorId, DateTime date) =>
         CallAsync<AvailableSlot>("hms_patient_available_slots", new
         { p_doctor_id = doctorId, p_date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });
@@ -64,11 +75,19 @@ public sealed class PatientService(Supabase.Client client, Func<Task> initialize
     }
     public Task<List<PatientMedicalRecord>> GetRecordsAsync() => CallAsync<PatientMedicalRecord>("hms_patient_records");
 
+    public static List<PatientMedicalRecord> FilterRecordsByDateRange(IEnumerable<PatientMedicalRecord> records, DateTime from, DateTime to)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        if (from.Date > to.Date) throw new ArgumentException("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
+        return records.Where(record => record.Date.Date >= from.Date && record.Date.Date <= to.Date).ToList();
+    }
+
     public async Task ChangePasswordAsync(string currentPassword, string password, string confirmation)
     {
-        if (string.IsNullOrEmpty(currentPassword)) throw new ArgumentException("Vui lòng nhập mật khẩu hiện tại.");
-        if (password.Length < 8) throw new ArgumentException("Mật khẩu mới phải có ít nhất 8 ký tự.");
-        if (password != confirmation) throw new ArgumentException("Mật khẩu xác nhận không khớp.");
+        if (string.IsNullOrEmpty(currentPassword) || string.IsNullOrEmpty(password) || string.IsNullOrEmpty(confirmation))
+            throw new ArgumentException("Vui lòng nhập đầy đủ thông tin.");
+        if (password.Length < 8) throw new ArgumentException("Mật khẩu phải có tối thiểu 8 ký tự.");
+        if (password != confirmation) throw new ArgumentException("Mật khẩu xác nhận không trùng khớp với mật khẩu mới.");
         if (password == currentPassword) throw new ArgumentException("Mật khẩu mới phải khác mật khẩu hiện tại.");
         await initialize();
         var userId = client.Auth.CurrentUser?.Id;
@@ -76,22 +95,22 @@ public sealed class PatientService(Supabase.Client client, Func<Task> initialize
         if (userId == null || string.IsNullOrEmpty(email)) throw new InvalidOperationException("Vui lòng đăng nhập lại.");
         // Kiểm tra quyền trên server trước. Xác minh mật khẩu cũ bằng API riêng, không thay session chính.
         await GetProfileAsync();
-        var api = passwordApiFactory?.Invoke() ?? SupabaseService.CreateRecoveryApi();
-        var verified = await api.SignInWithEmail(email, currentPassword);
+        var api = passwordApiFactory?.Invoke() ?? new SupabasePasswordAuthApi(SupabaseService.CreateRecoveryApi());
+        var verified = await api.SignInWithEmailAsync(email, currentPassword);
         if (string.IsNullOrEmpty(verified?.AccessToken))
-            throw new InvalidOperationException("Không xác minh được tài khoản. Vui lòng đăng nhập lại.");
+            throw new InvalidOperationException("Mật khẩu hiện tại không chính xác. Vui lòng kiểm tra lại.");
         try
         {
-            if (verified.User?.Id != userId || client.Auth.CurrentUser?.Id != userId
+            if (verified.UserId != userId || client.Auth.CurrentUser?.Id != userId
                 || string.IsNullOrEmpty(client.Auth.CurrentSession?.AccessToken))
                 throw new InvalidOperationException("Phiên đăng nhập đã thay đổi. Vui lòng đăng nhập lại.");
             // Đổi bằng phiên chính để phiên này tiếp tục được giữ nếu Auth thu hồi các phiên khác.
-            var updated = await api.UpdateUser(client.Auth.CurrentSession.AccessToken, new Supabase.Gotrue.UserAttributes { Password = password });
-            if (updated?.Id != userId) throw new InvalidOperationException("Không nhận được xác nhận đổi mật khẩu.");
+            var updatedId = await api.UpdatePasswordAsync(client.Auth.CurrentSession.AccessToken, password);
+            if (updatedId != userId) throw new InvalidOperationException("Không nhận được xác nhận đổi mật khẩu.");
         }
         finally
         {
-            try { await api.SignOut(verified.AccessToken, Supabase.Gotrue.Constants.SignOutScope.Local); }
+            try { await api.SignOutLocalAsync(verified.AccessToken); }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or Supabase.Gotrue.Exceptions.GotrueException) { }
         }
     }

@@ -24,6 +24,19 @@ public sealed class PatientDoctor
     public string DisplayName => $"{FullName} — {Specialty}";
 }
 
+public sealed class PatientDoctorSchedule
+{
+    [JsonPropertyName("day_of_week")] public int DayOfWeek { get; set; }
+    [JsonPropertyName("start_time")] public TimeSpan StartTime { get; set; }
+    [JsonPropertyName("end_time")] public TimeSpan EndTime { get; set; }
+    public string DayLabel => DayOfWeek switch
+    {
+        1 => "Thứ Hai", 2 => "Thứ Ba", 3 => "Thứ Tư", 4 => "Thứ Năm",
+        5 => "Thứ Sáu", 6 => "Thứ Bảy", 7 => "Chủ Nhật", _ => "Không xác định"
+    };
+    public string TimeLabel => $"{StartTime:hh\\:mm}–{EndTime:hh\\:mm}";
+}
+
 public sealed class AvailableSlot
 {
     [JsonPropertyName("slot_time")] public TimeSpan Time { get; set; }

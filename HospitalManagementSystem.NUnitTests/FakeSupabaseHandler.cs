@@ -9,12 +9,25 @@ internal sealed class FakeSupabaseHandler : HttpMessageHandler
 {
     public static readonly Guid AppointmentId = Guid.Parse("22222222-2222-4222-8222-222222222222");
     public string? AuthFailureCode { get; set; }
+    public string? OtpFailureCode { get; set; }
     public bool RegistrationEmailExists { get; set; }
+    public bool RegistrationPhoneExists { get; set; }
+    public string? RegistrationFailureCode { get; set; }
+    public string RecoveryEmail { get; set; } = "patient@example.test";
+    public string RecoveryOtp { get; set; } = "123456";
+    public HttpStatusCode AdminFunctionStatus { get; set; } = HttpStatusCode.OK;
+    public string AdminFunctionBody { get; set; } = "{\"success\":true}";
     public bool AppointmentSlotIsFull { get; set; }
     public bool DuplicateAppointment { get; set; }
+    public bool BookingConflictOnSecond { get; set; }
+    private int _bookingRequests;
+    public string PatientPhone { get; private set; } = "0900000001";
+    public string PatientAddress { get; private set; } = "12 Test Street";
     public bool DoctorHasNoAssignedAppointments { get; set; }
     public bool AppointmentWasCancelled { get; private set; }
     public string? RpcResponseOverride { get; set; }
+    public Dictionary<string, string> RpcResponses { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, (HttpStatusCode Status, string Json)> RpcErrors { get; } = new(StringComparer.Ordinal);
     public string AuthEmail { get; set; } = "patient@example.test";
     public List<(string Method, string Url, string? Body)> Requests { get; } = [];
 
@@ -24,6 +37,28 @@ internal sealed class FakeSupabaseHandler : HttpMessageHandler
         var url = request.RequestUri!.ToString();
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         Requests.Add((request.Method.Method, url, body));
+
+        // The fake profile RPC keeps the state changes made by the service so reload tests can verify persistence.
+        if (url.EndsWith("/rpc/hms_patient_update_profile", StringComparison.Ordinal) && body is not null)
+        {
+            using var update = JsonDocument.Parse(body);
+            PatientPhone = update.RootElement.GetProperty("p_phone").GetString() ?? PatientPhone;
+            PatientAddress = update.RootElement.GetProperty("p_address").GetString() ?? PatientAddress;
+            return Json(HttpStatusCode.OK, PatientProfileJson());
+        }
+
+        const string rpcPrefix = "/rpc/";
+        var rpcIndex = url.IndexOf(rpcPrefix, StringComparison.Ordinal);
+        if (rpcIndex >= 0)
+        {
+            var rpcName = url[(rpcIndex + rpcPrefix.Length)..].Split('?', 2)[0];
+            if (RpcErrors.TryGetValue(rpcName, out var rpcError))
+                return Json(rpcError.Status, rpcError.Json, request);
+            if (RpcResponses.TryGetValue(rpcName, out var rpcResponse))
+                return Json(HttpStatusCode.OK, rpcResponse, request);
+            if (rpcName == "hms_patient_ensure_profile")
+                return Json(HttpStatusCode.OK, PatientProfileJson(), request);
+        }
 
         if (url.Contains("/auth/v1/token?", StringComparison.Ordinal))
         {
@@ -35,18 +70,50 @@ internal sealed class FakeSupabaseHandler : HttpMessageHandler
 
         if (url.EndsWith("/auth/v1/signup", StringComparison.Ordinal))
         {
+            if (RegistrationFailureCode is not null)
+                return Json(HttpStatusCode.BadRequest,
+                    $$"""{"code":400,"error_code":"{{RegistrationFailureCode}}","msg":"Registration rejected"}""");
             if (RegistrationEmailExists)
                 return Json(HttpStatusCode.BadRequest,
                     """{"code":400,"error_code":"user_already_exists","msg":"User already registered"}""");
+            if (RegistrationPhoneExists)
+                return Json(HttpStatusCode.BadRequest,
+                    """{"code":400,"error_code":"validation_failed","msg":"Phone number already exists"}""");
             return Json(HttpStatusCode.OK, SessionJson("new.patient@example.test"));
         }
+
+        if (url.EndsWith("/auth/v1/recover", StringComparison.Ordinal))
+        {
+            RecoveryEmail = body is null ? RecoveryEmail : JsonDocument.Parse(body).RootElement.GetProperty("email").GetString() ?? RecoveryEmail;
+            return Json(HttpStatusCode.OK, "{}");
+        }
+
+        if (url.EndsWith("/auth/v1/verify", StringComparison.Ordinal))
+        {
+            var suppliedOtp = body is null ? "" : JsonDocument.Parse(body).RootElement.GetProperty("token").GetString();
+            if (OtpFailureCode is not null || suppliedOtp != RecoveryOtp)
+                return Json(HttpStatusCode.BadRequest, $$"""{"code":400,"error_code":"{{OtpFailureCode}}","msg":"Invalid OTP"}""");
+            return Json(HttpStatusCode.OK, SessionJson(RecoveryEmail));
+        }
+
+        if (url.EndsWith("/auth/v1/user", StringComparison.Ordinal))
+        {
+            var userId = RecoveryEmail == "doctor@example.test"
+                ? "55555555-5555-4555-8555-555555555555"
+                : "11111111-1111-4111-8111-111111111111";
+            return Json(HttpStatusCode.OK, JsonSerializer.Serialize(new { id = userId, email = RecoveryEmail }));
+        }
+
+        if (url.EndsWith("/functions/v1/admin-create-user", StringComparison.Ordinal))
+            return Json(AdminFunctionStatus, AdminFunctionBody, request);
 
         if (url.Contains("/auth/v1/logout", StringComparison.Ordinal))
             return new HttpResponseMessage(HttpStatusCode.NoContent) { RequestMessage = request };
 
         if (url.EndsWith("/rpc/hms_patient_book", StringComparison.Ordinal))
         {
-            if (DuplicateAppointment)
+            var requestNumber = Interlocked.Increment(ref _bookingRequests);
+            if (DuplicateAppointment || (BookingConflictOnSecond && requestNumber > 1))
                 return Json(HttpStatusCode.Conflict,
                     """{"code":"23505","message":"duplicate active appointment"}""");
             if (AppointmentSlotIsFull)
@@ -94,9 +161,12 @@ internal sealed class FakeSupabaseHandler : HttpMessageHandler
     private static string SessionJson(string email)
     {
         // Danh tính giả có UUID riêng để phân biệt ca đăng nhập bệnh nhân/bác sĩ.
-        var id = email == "doctor@example.test"
-            ? "55555555-5555-4555-8555-555555555555"
-            : "11111111-1111-4111-8111-111111111111";
+        var id = email switch
+        {
+            "doctor@example.test" => "55555555-5555-4555-8555-555555555555",
+            "second.patient@example.test" => "88888888-8888-4888-8888-888888888888",
+            _ => "11111111-1111-4111-8111-111111111111"
+        };
         var jwt = Encode(new { alg = "HS256", typ = "JWT" }) + "." + Encode(new
         {
             sub = id, role = "authenticated", exp = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()
@@ -110,4 +180,12 @@ internal sealed class FakeSupabaseHandler : HttpMessageHandler
 
     private static string Encode(object value) => Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(value))
         .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private string PatientProfileJson() => JsonSerializer.Serialize(new[] { new
+    {
+        id = "44444444-4444-4444-8444-444444444444",
+        user_id = "11111111-1111-4111-8111-111111111111",
+        patient_code = "BN-TEST01", full_name = "Test Patient", date_of_birth = "2000-01-01",
+        gender = "Nam", phone = PatientPhone, email = "patient@example.test", address = PatientAddress, medical_history = ""
+    } });
 }

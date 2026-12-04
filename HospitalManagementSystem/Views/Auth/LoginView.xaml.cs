@@ -16,7 +16,7 @@ public partial class LoginView : UserControl
     private FormStage _stage = FormStage.Login;
     private bool _busy;
     private readonly PasswordRecoveryService _recovery = new(
-        SupabaseService.CreateRecoveryApi(), PasswordRecoveryAccountService.Default.ExistsAsync);
+        new SupabasePasswordAuthApi(SupabaseService.CreateRecoveryApi()), PasswordRecoveryAccountService.Default.ExistsAsync);
     private readonly DispatcherTimer _cooldownTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private DateTimeOffset _nextSendAt = DateTimeOffset.MinValue;
 
@@ -99,7 +99,7 @@ public partial class LoginView : UserControl
             OtpInput.Focus();
             return false;
         }
-        if (_stage == FormStage.Login && string.IsNullOrEmpty(PasswordInput.Password))
+        if (_stage == FormStage.Login && !AuthValidation.HasRequiredPassword(PasswordInput.Password))
         {
             ShowMessage("Vui lòng nhập mật khẩu.");
             PasswordInput.FocusInput();
@@ -107,13 +107,13 @@ public partial class LoginView : UserControl
         }
         if (_stage == FormStage.NewPassword)
         {
-            if (PasswordInput.Password.Length < 8)
+            if (!AuthValidation.IsPasswordLongEnough(PasswordInput.Password))
             {
                 ShowMessage("Mật khẩu phải có ít nhất 8 ký tự.");
                 PasswordInput.FocusInput();
                 return false;
             }
-            if (PasswordInput.Password != ConfirmPasswordInput.Password)
+            if (!AuthValidation.PasswordsMatch(PasswordInput.Password, ConfirmPasswordInput.Password))
             {
                 ShowMessage("Mật khẩu xác nhận không khớp.");
                 ConfirmPasswordInput.FocusInput();

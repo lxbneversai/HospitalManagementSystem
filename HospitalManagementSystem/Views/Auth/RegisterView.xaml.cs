@@ -36,7 +36,7 @@ public partial class RegisterView : UserControl
     {
         birthDate = default;
         phone = AuthValidation.NormalizePhone(PhoneInput.Text);
-        if (string.IsNullOrWhiteSpace(NameInput.Text)) return Invalid("Vui lòng nhập họ và tên.", NameInput);
+        if (!AuthValidation.IsRequiredText(NameInput.Text)) return Invalid("Vui lòng nhập họ và tên.", NameInput);
         // Đọc ngày theo văn hóa Việt Nam và báo riêng từng giới hạn ngày sinh.
         if (!DateTime.TryParse(BirthDateInput.Text, CultureInfo.GetCultureInfo("vi-VN"), DateTimeStyles.None, out birthDate))
             return Invalid("Vui lòng nhập ngày sinh hợp lệ theo định dạng dd/MM/yyyy.", BirthDateInput);
@@ -50,14 +50,14 @@ public partial class RegisterView : UserControl
             return Invalid("Vui lòng chọn giới tính Nam hoặc Nữ.", GenderInput);
         if (!AuthValidation.IsPhone(phone)) return Invalid("Số điện thoại không hợp lệ. Ví dụ: 0912345678 hoặc +84912345678.", PhoneInput);
         if (!AuthValidation.IsEmail(EmailInput.Text.Trim())) return Invalid("Vui lòng nhập địa chỉ email hợp lệ.", EmailInput);
-        if (PasswordInput.Password.Length < 8)
+        if (!AuthValidation.IsPasswordLongEnough(PasswordInput.Password))
         {
             StatusText.Text = "Mật khẩu phải có ít nhất 8 ký tự.";
             PasswordInput.FocusInput();
             return false;
         }
         // So sánh nguyên văn để giữ nguyên cả chữ hoa, chữ thường và khoảng trắng trong mật khẩu.
-        if (PasswordInput.Password != ConfirmInput.Password)
+        if (!AuthValidation.PasswordsMatch(PasswordInput.Password, ConfirmInput.Password))
         {
             StatusText.Text = "Mật khẩu xác nhận không khớp.";
             ConfirmInput.FocusInput();

@@ -6,7 +6,7 @@ using Supabase.Postgrest.Exceptions;
 namespace HospitalManagementSystem.Services;
 
 public sealed class DoctorService(Supabase.Client client, Func<Task> initialize,
-    Func<Supabase.Gotrue.Api>? passwordApiFactory = null)
+    Func<IPasswordAuthApi>? passwordApiFactory = null)
 {
     public static DoctorService Default { get; } = new(SupabaseService.Client, SupabaseService.InitializeAsync);
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -48,22 +48,21 @@ public sealed class DoctorService(Supabase.Client client, Func<Task> initialize,
         var userId = client.Auth.CurrentUser?.Id;
         var email = client.Auth.CurrentUser?.Email;
         if (userId == null || string.IsNullOrEmpty(email)) throw new InvalidOperationException("Vui lòng đăng nhập lại.");
-        var api = passwordApiFactory?.Invoke() ?? SupabaseService.CreateRecoveryApi();
-        var verified = await api.SignInWithEmail(email, currentPassword);
+        var api = passwordApiFactory?.Invoke() ?? new SupabasePasswordAuthApi(SupabaseService.CreateRecoveryApi());
+        var verified = await api.SignInWithEmailAsync(email, currentPassword);
         if (string.IsNullOrEmpty(verified?.AccessToken))
             throw new InvalidOperationException("Không xác minh được tài khoản. Hãy kiểm tra mật khẩu hiện tại.");
         try
         {
-            if (verified.User?.Id != userId || client.Auth.CurrentUser?.Id != userId
+            if (verified.UserId != userId || client.Auth.CurrentUser?.Id != userId
                 || string.IsNullOrEmpty(client.Auth.CurrentSession?.AccessToken))
                 throw new InvalidOperationException("Phiên đăng nhập đã thay đổi. Vui lòng đăng nhập lại.");
-            var updated = await api.UpdateUser(client.Auth.CurrentSession.AccessToken,
-                new Supabase.Gotrue.UserAttributes { Password = password });
-            if (updated?.Id != userId) throw new InvalidOperationException("Không nhận được xác nhận đổi mật khẩu.");
+            var updatedId = await api.UpdatePasswordAsync(client.Auth.CurrentSession.AccessToken, password);
+            if (updatedId != userId) throw new InvalidOperationException("Không nhận được xác nhận đổi mật khẩu.");
         }
         finally
         {
-            try { await api.SignOut(verified.AccessToken, Supabase.Gotrue.Constants.SignOutScope.Local); }
+            try { await api.SignOutLocalAsync(verified.AccessToken); }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or Supabase.Gotrue.Exceptions.GotrueException) { }
         }
     }

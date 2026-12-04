@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using HospitalManagementSystem.Models.Patient;
+using HospitalManagementSystem.Services;
 
 namespace HospitalManagementSystem.Views.Patient;
 public partial class BookingPage : UserControl
@@ -29,16 +29,14 @@ public partial class BookingPage : UserControl
         _filtering=true;
         var old=(DoctorInput.SelectedItem as PatientDoctor)?.Id;
         var specialty=SpecialtyInput.SelectedItem as string;
-        var search=SearchInput.Text.Trim();
-        var filtered=_doctors.Where(d=>(SpecialtyInput.SelectedIndex<=0 || d.Specialty==specialty)
-            && CultureInfo.GetCultureInfo("vi-VN").CompareInfo.IndexOf(d.FullName,search,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0).ToList();
+        var filtered=PatientService.FilterDoctors(_doctors,SpecialtyInput.SelectedIndex<=0 ? null : specialty,SearchInput.Text);
         DoctorInput.ItemsSource=filtered; DoctorInput.SelectedItem=filtered.Find(d=>d.Id==old);
         DoctorMessage.Text=filtered.Count==0 ? "Không tìm thấy bác sĩ phù hợp." : $"Có {filtered.Count} bác sĩ. Vui lòng chọn bác sĩ muốn khám.";
-        if(DoctorInput.SelectedItem is null) ClearSlots();
+        if(DoctorInput.SelectedItem is null) { ClearSlots(); DoctorScheduleMessage.Text=""; }
         _filtering=false;
     }
     private async void Doctor_Changed(object sender,SelectionChangedEventArgs e)
-    { if(!_initializing && !_filtering) await _shell.RunAsync(LoadSlotsAsync); }
+    { if(!_initializing && !_filtering) await _shell.RunAsync(LoadDoctorDetailsAndSlotsAsync); }
     private async void Date_Changed(object? sender,SelectionChangedEventArgs e)
     { if(!_initializing) await _shell.RunAsync(LoadSlotsAsync); }
     private void Date_Error(object? sender,DatePickerDateValidationErrorEventArgs e)
@@ -49,6 +47,14 @@ public partial class BookingPage : UserControl
     {
         TimeInput.ItemsSource=null; TimeInput.IsEnabled=false; BookButton.IsEnabled=false;
         SlotMessage.Text="Chọn bác sĩ và ngày khám để xem giờ trống.";
+    }
+    private async Task LoadDoctorDetailsAndSlotsAsync()
+    {
+        if(DoctorInput.SelectedItem is not PatientDoctor doctor) { DoctorScheduleMessage.Text=""; ClearSlots(); return; }
+        var schedule=await _shell.Service.GetDoctorScheduleAsync(doctor.Id);
+        DoctorScheduleMessage.Text=schedule.Count==0 ? "Bác sĩ chưa có lịch làm việc hàng tuần." :
+            "Lịch làm việc hàng tuần: " + string.Join("; ",schedule.Select(item=>$"{item.DayLabel} {item.TimeLabel}"));
+        await LoadSlotsAsync();
     }
     private async Task LoadSlotsAsync()
     {
