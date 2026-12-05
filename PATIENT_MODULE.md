@@ -16,6 +16,8 @@ Module bổ sung cho project C# WPF .NET 8 và Supabase hiện có. Sau đăng n
 
 Script `003` sử dụng 8 bảng trong tài liệu dữ liệu của nhóm, không tự tạo lại các bảng đó. Nếu bảng hoặc cột chưa tồn tại, cần cài SQL tạo bảng của nhóm trước. Script chạy trong transaction, có thể chạy lại; không tự sửa lịch hẹn cũ, tự công bố bệnh án hay thêm dữ liệu mẫu.
 
+Để dùng mã tuần tự cho bệnh nhân, bác sĩ, lễ tân và admin, cài đầy đủ các script `001`–`010` rồi chạy `database/011_sequential_account_codes.sql` một lần. Script này chuyển mã đang có sang dạng `BN001`, `BS001`, `LT001`, `QL001` và giữ nguyên UUID dùng để liên kết hồ sơ.
+
 Phần đăng ký hiện có yêu cầu **Confirm email tắt** trong cấu hình Supabase Auth. Phần OTP qua email sử dụng Custom SMTP và mẫu Reset Password chứa `{{ .Token }}` như hướng dẫn trong `database/password-recovery.md`. Cấu hình SMTP được giữ trên Supabase.
 
 ## Chức năng đã có

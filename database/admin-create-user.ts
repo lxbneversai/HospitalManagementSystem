@@ -28,7 +28,7 @@ Deno.serve(async (req: Request) => {
     // Refuse to create Auth users until atomic staff provisioning is installed.
     const { data: ready, error: readinessError } = await server.rpc("hms_admin_creation_ready");
     if (readinessError || ready !== true)
-      return reply({ error: "Chưa cài chức năng tạo tài khoản. Chạy database/006_admin_create_accounts.sql và database/010_admin_staff_metadata_update.sql trên Supabase." }, 503);
+      return reply({ error: "Chưa cài chức năng tạo tài khoản và cấp mã. Chạy các script Admin, gồm database/006_admin_create_accounts.sql, database/010_admin_staff_metadata_update.sql và database/011_sequential_account_codes.sql trên Supabase." }, 503);
 
     let input: Record<string, unknown>;
     try {
@@ -42,7 +42,6 @@ Deno.serve(async (req: Request) => {
     const email = field("email").toLowerCase();
     const password = typeof input.password === "string" ? input.password : "";
     const role = field("role");
-    const code = field("code");
     const full_name = field("full_name");
     const phone = field("phone").replace(/[\s().-]/g, "");
     const specialty = field("specialty");
@@ -53,8 +52,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Mật khẩu phải có từ 8 đến 72 ký tự." }, 400);
     if (role !== "doctor" && role !== "receptionist")
       return reply({ error: "Chọn vai trò Bác sĩ hoặc Lễ tân." }, 400);
-    if (full_name.length < 2 || full_name.length > 150 || code.length < 2 || code.length > 30)
-      return reply({ error: "Họ tên hoặc mã nhân viên không hợp lệ." }, 400);
+    if (full_name.length < 2 || full_name.length > 150)
+      return reply({ error: "Họ tên không hợp lệ." }, 400);
     if (!/^(0[0-9]{9,10}|\+84[0-9]{9,10})$/.test(phone))
       return reply({ error: "Số điện thoại không hợp lệ." }, 400);
     if (role === "doctor" && (specialty.length < 2 || specialty.length > 120))
@@ -65,7 +64,7 @@ Deno.serve(async (req: Request) => {
       email, password, email_confirm: true,
       user_metadata: { full_name, phone },
       app_metadata: {
-        hms_staff: { created_by: identity.user.id, role, code, full_name, phone, specialty, work_shift },
+        hms_staff: { created_by: identity.user.id, role, full_name, phone, specialty, work_shift },
       },
     });
     if (error) {
@@ -73,7 +72,7 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Email đã có tài khoản. Hãy tìm tài khoản đó trong danh sách." }, 409);
       if (error.code === "weak_password")
         return reply({ error: "Mật khẩu chưa đáp ứng cấu hình bảo mật. Hãy chọn mật khẩu mạnh hơn." }, 400);
-      return reply({ error: "Không tạo được tài khoản. Kiểm tra mã nhân viên, điện thoại hoặc email trùng và cấu hình Supabase." }, 409);
+      return reply({ error: "Không tạo được tài khoản. Kiểm tra điện thoại, email trùng và cấu hình Supabase." }, 409);
     }
     if (!data.user) return reply({ error: "Chưa xác nhận được kết quả. Tải lại danh sách và tìm email vừa tạo." }, 502);
     const { data: staffReady, error: verifyError } = await server.rpc("hms_admin_staff_profile_ready", {

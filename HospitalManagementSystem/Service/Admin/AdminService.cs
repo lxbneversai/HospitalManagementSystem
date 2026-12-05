@@ -28,7 +28,6 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   var token = client.Auth.CurrentSession?.AccessToken;
   if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
   string email = request.Email.Trim();
-  string code = request.Code.Trim();
   string fullName = request.FullName.Trim();
   string phone = AuthValidation.NormalizePhone(request.Phone.Trim());
   string specialty = request.Specialty.Trim();
@@ -36,7 +35,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   if (!AuthValidation.IsEmail(email)) throw new ArgumentException("Vui lòng nhập địa chỉ email hợp lệ.");
   if (request.Password.Length < 8 || request.Password.Length > 72) throw new ArgumentException("Mật khẩu phải có từ 8 đến 72 ký tự.");
   if (request.Role is not ("doctor" or "receptionist")) throw new ArgumentException("Chọn vai trò Bác sĩ hoặc Lễ tân.");
-  if (code.Length is < 2 or > 30 || fullName.Length is < 2 or > 150) throw new ArgumentException("Nhập mã nhân viên và họ tên hợp lệ.");
+  if (fullName.Length is < 2 or > 150) throw new ArgumentException("Nhập họ tên hợp lệ.");
   if (!AuthValidation.IsPhone(phone)) throw new ArgumentException("Số điện thoại không hợp lệ.");
   if (request.Role == "doctor" && specialty.Length is < 2 or > 120) throw new ArgumentException("Nhập chuyên khoa từ 2 đến 120 ký tự.");
   if (workShift.Length > 100) throw new ArgumentException("Ca làm việc tối đa 100 ký tự.");
@@ -46,7 +45,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   httpRequest.Headers.Add("apikey", SupabaseService.ClientPublishableKey);
   httpRequest.Content = new StringContent(JsonSerializer.Serialize(new
   {
-   email, password = request.Password, role = request.Role, code, full_name = fullName,
+   email, password = request.Password, role = request.Role, code = request.Code?.Trim() ?? "", full_name = fullName,
    phone, specialty, work_shift = workShift
   }), System.Text.Encoding.UTF8, "application/json");
   using var response = await FunctionHttp.SendAsync(httpRequest);
@@ -84,15 +83,14 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   if (request.Role is not ("doctor" or "receptionist"))
    throw new ArgumentException("Chọn vai trò Bác sĩ hoặc Lễ tân.");
   if (request.ProfileId == Guid.Empty) throw new ArgumentException("Vui lòng chọn hồ sơ nhân viên.");
-  string code = request.Code.Trim();
   string name = request.FullName.Trim();
   string phone = AuthValidation.NormalizePhone(request.Phone);
   string specialty = request.Specialty.Trim();
   string shift = request.WorkShift.Trim();
   if (request.ProfileId is null)
   {
-   if (code.Length is < 2 or > 30 || name.Length is < 2 or > 150)
-    throw new ArgumentException("Nhập mã nhân viên từ 2 đến 30 ký tự và họ tên từ 2 đến 150 ký tự.");
+   if (name.Length is < 2 or > 150)
+    throw new ArgumentException("Nhập họ tên từ 2 đến 150 ký tự.");
    if (!AuthValidation.IsPhone(phone)) throw new ArgumentException("Số điện thoại không hợp lệ.");
    if (request.Role == "doctor" && (specialty.Length is < 2 or > 120))
     throw new ArgumentException("Nhập chuyên khoa từ 2 đến 120 ký tự.");
@@ -101,7 +99,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   return (await CallAsync<AdminAccount>("hms_admin_assign_staff_role", new
   {
    p_id = request.AccountId, p_role = request.Role, p_profile_id = request.ProfileId,
-   p_code = code, p_full_name = name, p_phone = phone, p_specialty = specialty, p_work_shift = shift
+   p_code = request.Code?.Trim() ?? "", p_full_name = name, p_phone = phone, p_specialty = specialty, p_work_shift = shift
   })).Single();
  }
 
@@ -152,7 +150,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
  public async Task SaveDoctorAsync(Guid? id,string code,string name,string specialty,string phone,string? email)
  {
   code=code?.Trim()??"";name=name?.Trim()??"";specialty=specialty?.Trim()??"";phone=AuthValidation.NormalizePhone(phone??"");email=email?.Trim()??"";
-  if(code.Length is <2 or >30||name.Length is <2 or >150||specialty.Length is <2 or >120)throw new ArgumentException("Vui lòng nhập mã, họ tên và chuyên khoa hợp lệ.");
+  if(name.Length is <2 or >150||specialty.Length is <2 or >120)throw new ArgumentException("Vui lòng nhập họ tên và chuyên khoa hợp lệ.");
   if(!AuthValidation.IsPhone(phone))throw new ArgumentException("Số điện thoại không hợp lệ.");if(email.Length>0&&!AuthValidation.IsEmail(email))throw new ArgumentException("Email không hợp lệ.");
   await CallAsync<AdminDoctor>("hms_admin_save_doctor",new{p_id=id,p_code=code,p_full_name=name,p_specialty=specialty,p_phone=phone,p_email=string.IsNullOrEmpty(email)?null:email});
  }
@@ -161,7 +159,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
  public async Task SaveReceptionistAsync(Guid? id,string code,string name,string phone,string? email,string? shift)
  {
   code=code?.Trim()??"";name=name?.Trim()??"";phone=AuthValidation.NormalizePhone(phone??"");email=email?.Trim()??"";shift=shift?.Trim()??"";
-  if(code.Length is <2 or >30||name.Length is <2 or >150)throw new ArgumentException("Vui lòng nhập mã nhân viên và họ tên hợp lệ.");
+  if(name.Length is <2 or >150)throw new ArgumentException("Vui lòng nhập họ tên hợp lệ.");
   if(!AuthValidation.IsPhone(phone))throw new ArgumentException("Số điện thoại không hợp lệ.");if(email.Length>0&&!AuthValidation.IsEmail(email))throw new ArgumentException("Email không hợp lệ.");if(shift.Length>100)throw new ArgumentException("Ca làm việc tối đa 100 ký tự.");
   await CallAsync<AdminReceptionist>("hms_admin_save_receptionist",new{p_id=id,p_code=code,p_full_name=name,p_phone=phone,p_email=string.IsNullOrEmpty(email)?null:email,p_work_shift=string.IsNullOrEmpty(shift)?null:shift});
  }
@@ -174,9 +172,9 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
    return code switch
    {
     "42702" => "Hàm phân quyền trên Supabase cần cập nhật. Chạy database/007_admin_account_permissions.sql.",
-    "PGRST202" => "Chưa cài đủ hàm Admin trên Supabase. Kiểm tra các script database/005, 007 và 008.",
+    "PGRST202" => "Chưa cài đủ hàm Admin trên Supabase. Kiểm tra các script database/005, 007, 008 và 011.",
     "42501" => "Tài khoản không có quyền quản trị hoặc đang bị khóa.",
-    "23505" => "Mã, số điện thoại hoặc email đã tồn tại.",
+    "23505" => "Số điện thoại hoặc email đã tồn tại.",
     _ => DatabaseErrors.GetMessage(ex)
    };
   }catch(JsonException){return"Không xử lý được phản hồi của hệ thống. Vui lòng thử lại.";}

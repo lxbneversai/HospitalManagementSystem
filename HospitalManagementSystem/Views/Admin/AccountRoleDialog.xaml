@@ -34,8 +34,8 @@
       <ComboBox x:Name="ExistingProfile" Style="{StaticResource WorkspaceSelect}" DisplayMemberPath="Label" Tag="Chọn hồ sơ nhân viên"/>
      </StackPanel>
      <StackPanel x:Name="NewProfilePanel" Visibility="Collapsed" Margin="0,12,0,0">
-      <TextBlock x:Name="CodeLabel" Text="Mã nhân viên" Style="{StaticResource FieldLabel}"/>
-      <TextBox x:Name="EmployeeCode" MaxLength="30" Style="{StaticResource WorkspaceInput}" Margin="0,0,0,12"/>
+      <TextBlock x:Name="CodeLabel" Text="Mã bác sĩ" Style="{StaticResource FieldLabel}"/>
+      <TextBlock Text="Mã sẽ được hệ thống tạo tự động khi lưu." Foreground="{StaticResource WorkspaceMutedBrush}" Margin="0,0,0,12"/>
       <TextBlock Text="Họ và tên" Style="{StaticResource FieldLabel}"/>
       <TextBox x:Name="FullName" MaxLength="150" Style="{StaticResource WorkspaceInput}" Margin="0,0,0,12"/>
       <TextBlock Text="Số điện thoại" Style="{StaticResource FieldLabel}"/>

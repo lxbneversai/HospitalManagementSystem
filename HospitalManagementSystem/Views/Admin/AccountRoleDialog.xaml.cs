@@ -74,7 +74,7 @@ public partial class AccountRoleDialog : Window
                 ProfileMode.SelectedIndex = available.Count == 0 ? 1 : 0;
                 StaffProfilePanel.Visibility = Visibility.Visible;
             }
-            CodeLabel.Text = role == "doctor" ? "Mã bác sĩ" : "Mã nhân viên";
+            CodeLabel.Text = role == "doctor" ? "Mã bác sĩ" : "Mã lễ tân";
             SpecialtyPanel.Visibility = role == "doctor" ? Visibility.Visible : Visibility.Collapsed;
             ShiftPanel.Visibility = role == "receptionist" ? Visibility.Visible : Visibility.Collapsed;
             UpdateProfileMode();
@@ -132,7 +132,7 @@ public partial class AccountRoleDialog : Window
                 {
                     AccountId = _account.Id, Role = role,
                     ProfileId = _ownProfileId ?? (ProfileMode.SelectedIndex == 0 ? (ExistingProfile.SelectedItem as ProfileChoice)?.Id : null),
-                    Code = EmployeeCode.Text, FullName = FullName.Text, Phone = Phone.Text,
+                    FullName = FullName.Text, Phone = Phone.Text,
                     Specialty = Specialty.Text, WorkShift = WorkShift.Text
                 });
             }

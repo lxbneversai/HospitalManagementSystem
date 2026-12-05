@@ -25,10 +25,11 @@ public partial class AdminShell : UserControl
   if (route == "profile")
   {
    var (id, email) = await PersonalAccountService.GetCurrentAsync();
+   var currentAccount = (await Service.GetAccountsAsync()).FirstOrDefault(account => account.Id == id);
    UserNameText.Text = email;
    PageHost.ContentTemplate = null;
    PageHost.Content = PersonalProfileView.Build("Thông tin quản trị viên",
-    [("Vai trò", "Quản trị viên"), ("Email đăng nhập", email), ("Mã tài khoản", id.ToString())], Notify);
+    [("Vai trò", "Quản trị viên"), ("Email đăng nhập", email), ("Mã tài khoản", currentAccount?.AccountCodeDisplay ?? "—")], Notify);
   }
   else
   {
@@ -68,15 +69,15 @@ public partial class AdminShell : UserControl
  {
   var accounts=await Service.GetAccountsAsync();
   var card=Card();var content=new StackPanel();content.Children.Add(TitleRow("Danh sách tài khoản","Tạo tài khoản nhân viên",()=>_ = CreateStaffAccountAsync()));
-  var search=Input("Tìm theo tên đăng nhập hoặc email");search.Margin=new Thickness(0,0,0,12);content.Children.Add(search);
-  var grid=BuildTable();AddCol(grid,"Tên đăng nhập","LoginName",1.1);AddCol(grid,"Email","Email",1.5);AddCol(grid,"Vai trò","RoleLabel",1.05);AddCol(grid,"Trạng thái","StatusLabel",1.05);
+  var search=Input("Tìm theo mã, tên đăng nhập hoặc email");search.Margin=new Thickness(0,0,0,12);content.Children.Add(search);
+  var grid=BuildTable();AddCol(grid,"Mã tài khoản","AccountCodeDisplay",.85);AddCol(grid,"Tên đăng nhập","LoginName",1.1);AddCol(grid,"Email","Email",1.5);AddCol(grid,"Vai trò","RoleLabel",1.05);AddCol(grid,"Trạng thái","StatusLabel",1.05);
   grid.Columns.Add(new DataGridTemplateColumn
   {
    Header = "Thao tác", Width = DataGridLength.Auto,
    CellTemplate = (DataTemplate)FindResource("AdminAccountActions")
   });
   grid.ItemsSource=accounts;
-  search.TextChanged+=(_,_)=>grid.ItemsSource=accounts.Where(a=>Match(a.LoginName,search.Text)||Match(a.Email,search.Text)||Match(a.FullName,search.Text)).ToList();content.Children.Add(grid);
+  search.TextChanged+=(_,_)=>grid.ItemsSource=accounts.Where(a=>Match(a.AccountCode,search.Text)||Match(a.LoginName,search.Text)||Match(a.Email,search.Text)||Match(a.FullName,search.Text)).ToList();content.Children.Add(grid);
   content.Children.Add(Note("Chỉ quản trị viên mới được thay đổi quyền truy cập. Tài khoản bác sĩ và lễ tân cần có hồ sơ tương ứng."));card.Child=content;return card;
  }
  private async Task<UIElement> BuildDoctorsAsync()
@@ -123,8 +124,8 @@ public partial class AdminShell : UserControl
  }
  private async Task EditDoctorAsync(AdminDoctor? item)
  {
-  var form=new StackPanel();var code=FormField(form,"Mã bác sĩ",item?.DoctorCode);var name=FormField(form,"Họ và tên",item?.FullName);var specialty=FormField(form,"Chuyên khoa",item?.Specialty);var phone=FormField(form,"Số điện thoại",item?.Phone);var email=FormField(form,"Email",item?.Email);
-  var dialog=Dialog(item is null?"Thêm mới bác sĩ":"Cập nhật bác sĩ");dialog.Content=DialogContent(form,async()=>{await Service.SaveDoctorAsync(item?.Id,code.Text,name.Text,specialty.Text,phone.Text,email.Text);dialog.DialogResult=true;});
+  var form=new StackPanel();var code=FormField(form,"Mã bác sĩ",item?.DoctorCode??"Tự động tạo khi lưu");code.IsReadOnly=true;var name=FormField(form,"Họ và tên",item?.FullName);var specialty=FormField(form,"Chuyên khoa",item?.Specialty);var phone=FormField(form,"Số điện thoại",item?.Phone);var email=FormField(form,"Email",item?.Email);
+  var dialog=Dialog(item is null?"Thêm mới bác sĩ":"Cập nhật bác sĩ");dialog.Content=DialogContent(form,async()=>{await Service.SaveDoctorAsync(item?.Id,item?.DoctorCode??"",name.Text,specialty.Text,phone.Text,email.Text);dialog.DialogResult=true;});
   if(dialog.ShowDialog()==true){await NavigateAsync("doctors");Notify(item is null?"Đã thêm bác sĩ.":"Đã cập nhật bác sĩ.");}
  }
  private async Task CreateStaffAccountAsync()
@@ -138,7 +139,6 @@ public partial class AdminShell : UserControl
   form.Children.Add(role);
   var email = FormField(form,"Email đăng nhập",null);
   var name = FormField(form,"Họ và tên",null);
-  var code = FormField(form,"Mã nhân viên",null);
   var phone = FormField(form,"Số điện thoại",null);
   var specialty = FormField(form,"Chuyên khoa",null);
   var specialtyLabel = (TextBlock)form.Children[form.Children.Count - 2];
@@ -162,7 +162,7 @@ public partial class AdminShell : UserControl
    {
     Email=email.Text, Password=password.Password,
     Role=(role.SelectedItem as ComboBoxItem)?.Tag?.ToString()??"",
-    Code=code.Text, FullName=name.Text, Phone=phone.Text,
+    FullName=name.Text, Phone=phone.Text,
     Specialty=specialty.Text, WorkShift=shift.Text
    });
    password.Clear(); confirmation.Clear();
@@ -223,8 +223,8 @@ public partial class AdminShell : UserControl
  }
  private async Task EditReceptionistAsync(AdminReceptionist? item)
  {
-  var form=new StackPanel();var code=FormField(form,"Mã nhân viên",item?.EmployeeCode);var name=FormField(form,"Họ và tên",item?.FullName);var phone=FormField(form,"Số điện thoại",item?.Phone);var email=FormField(form,"Email",item?.Email);var shift=FormField(form,"Ca làm việc",item?.WorkShift);
-  var dialog=Dialog(item is null?"Thêm nhân viên lễ tân":"Cập nhật nhân viên lễ tân");dialog.Content=DialogContent(form,async()=>{await Service.SaveReceptionistAsync(item?.Id,code.Text,name.Text,phone.Text,email.Text,shift.Text);dialog.DialogResult=true;});
+  var form=new StackPanel();var code=FormField(form,"Mã nhân viên",item?.EmployeeCode??"Tự động tạo khi lưu");code.IsReadOnly=true;var name=FormField(form,"Họ và tên",item?.FullName);var phone=FormField(form,"Số điện thoại",item?.Phone);var email=FormField(form,"Email",item?.Email);var shift=FormField(form,"Ca làm việc",item?.WorkShift);
+  var dialog=Dialog(item is null?"Thêm nhân viên lễ tân":"Cập nhật nhân viên lễ tân");dialog.Content=DialogContent(form,async()=>{await Service.SaveReceptionistAsync(item?.Id,item?.EmployeeCode??"",name.Text,phone.Text,email.Text,shift.Text);dialog.DialogResult=true;});
   if(dialog.ShowDialog()==true){await NavigateAsync("receptionists");Notify(item is null?"Đã thêm nhân viên lễ tân.":"Đã cập nhật nhân viên lễ tân.");}
  }
  private async Task DeleteDoctorAsync(AdminDoctor item)

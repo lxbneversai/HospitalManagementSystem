@@ -4,11 +4,12 @@ Giao diện admin gồm trang tổng quan, quản lý tài khoản, bác sĩ và
 
 ## Cài đặt
 
-1. Trong Supabase SQL Editor, chạy các script `001` đến `008` theo thứ tự, sau khi nhóm đã tạo đủ 8 bảng nghiệp vụ.
-2. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ.
-3. Trong Supabase Edge Functions, triển khai function `admin-create-user` bằng mã `database/admin-create-user.ts`; xem [cấu hình tạo tài khoản](database/admin-create-accounts.md). Function dùng biến hệ thống Supabase ở phía server; không đưa service-role key vào WPF.
-4. Gán `role = 'admin'` cho tài khoản được chọn trong `user_accounts` bằng Supabase Table Editor. Chỉ người đang quản lý project Supabase mới được cấp quyền admin lần đầu.
-5. Đăng nhập lại ứng dụng. Tài khoản admin chưa bị khóa sẽ vào giao diện Quản trị viên.
+1. Trong Supabase SQL Editor, chạy các script `001` đến `005` theo thứ tự, sau khi nhóm đã tạo đủ 8 bảng nghiệp vụ.
+2. Chạy `006_admin_create_accounts.sql`, `010_admin_staff_metadata_update.sql`, `007_admin_account_permissions.sql` và `008_admin_role_profiles.sql` theo thứ tự.
+3. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ.
+4. Chạy `database/011_sequential_account_codes.sql` để đổi mã hiện có và bật cấp mã tự động; sau đó triển khai function `admin-create-user` bằng mã `database/admin-create-user.ts`. Xem [cấu hình tạo tài khoản](database/admin-create-accounts.md). Function dùng biến hệ thống Supabase ở phía server; không đưa service-role key vào WPF.
+5. Gán `role = 'admin'` cho tài khoản được chọn trong `user_accounts` bằng Supabase Table Editor. Chỉ người đang quản lý project Supabase mới được cấp quyền admin lần đầu.
+6. Đăng nhập lại ứng dụng. Tài khoản admin chưa bị khóa sẽ vào giao diện Quản trị viên.
 
 Ứng dụng WPF chỉ dùng publishable key. RPC xác thực `auth.uid()`, vai trò admin và trạng thái khóa trên server trước mỗi thao tác. Tài khoản nhân viên được tạo qua Edge Function đã xác thực admin; trigger SQL tạo tài khoản, hồ sơ và nhật ký trong cùng transaction. Admin cũng có thể gán tài khoản đã tồn tại vào hồ sơ nhân viên. Vai trò patient yêu cầu hồ sơ bệnh nhân đã liên kết. Admin hiện tại và admin hoạt động cuối cùng không thể tự khóa hoặc hạ quyền.
 

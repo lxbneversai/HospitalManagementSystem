@@ -14,7 +14,8 @@ Tài liệu này mô tả phần tài khoản dùng `public.user_accounts`, gồ
 6. Chạy [`005_receptionist_module.sql`](005_receptionist_module.sql) sau script `004` để bật nghiệp vụ lễ tân. Sau khi gán role và liên kết hồ sơ, lễ tân có thể quản lý hồ sơ bệnh nhân, tra cứu lịch khám, xác nhận lịch chờ và hủy lịch kèm lý do. Xác nhận và hủy hàng loạt hỗ trợ tối đa 100 lịch mỗi lần. Nếu một lịch trong nhóm đã đổi trạng thái hoặc không thể xử lý, toàn bộ lần thao tác được hoàn tác.
 7. Chạy `database/005_admin_module.sql` để bật trang tổng quan và quản lý hồ sơ bác sĩ/lễ tân.
 8. Chạy `database/006_admin_create_accounts.sql`, `database/010_admin_staff_metadata_update.sql`, `database/007_admin_account_permissions.sql` và `database/008_admin_role_profiles.sql` theo thứ tự để bật tạo tài khoản nhân viên và gán hồ sơ/vai trò.
-9. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ. Triển khai thêm Edge Function theo [hướng dẫn tạo tài khoản](admin-create-accounts.md). Xem [hướng dẫn module Admin](../ADMIN_MODULE.md).
+9. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ.
+10. Chạy `database/011_sequential_account_codes.sql` một lần để đổi mã hiện có và bật tự cấp mã `BN001`, `BS001`, `LT001`, `QL001`. Mã UUID liên kết nội bộ không đổi. Triển khai Edge Function theo [hướng dẫn tạo tài khoản](admin-create-accounts.md) sau migration này. Xem [hướng dẫn module Admin](../ADMIN_MODULE.md).
 
 Trigger chạy ngay khi Supabase Auth tạo user, kể cả khi chưa có session vì đang chờ xác nhận email. `role` và `is_locked` được gán cố định trên server, không lấy từ form hoặc Auth metadata. Thêm account và tạo Auth user nằm trong cùng transaction. Nếu trigger lỗi, việc đăng ký cũng bị rollback; kiểm tra SQL/Database logs khi Auth báo lỗi lưu user.
 
@@ -24,7 +25,7 @@ Nếu database đã có trigger khác trên `auth.users` cũng thêm `user_accou
 
 ## Phần code
 
-- `Models/UserAccount.cs`: ánh xạ đúng 4 cột. UUID dùng `Guid`, TIMESTAMPTZ dùng `DateTimeOffset?`.
+- `Models/UserAccount.cs`: ánh xạ các cột tài khoản, gồm mã admin tùy chọn. UUID dùng `Guid`, TIMESTAMPTZ dùng `DateTimeOffset?`.
 - `Service/Database/SupabaseService.cs`: khởi tạo một client dùng chung cho Auth và Data API.
 - `Service/Auth/AuthenticationService.cs`: đăng ký/đăng nhập qua Supabase Auth. Thông tin cá nhân được gửi trong Auth metadata; sau khi cài script `003`, trigger dùng metadata để tạo hồ sơ `patients` trong cùng transaction đăng ký.
 - `Service/Auth/PasswordRecoveryService.cs`: khôi phục mật khẩu bằng email OTP; xem [cấu hình và ghi chú xử lý](password-recovery.md).

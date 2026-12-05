@@ -14,6 +14,9 @@ public class UserAccount : BaseModel
     [Column("role")]
     public string Role { get; set; } = "patient";
 
+    [Column("account_code")]
+    public string? AccountCode { get; set; }
+
     [Column("is_locked")]
     public bool IsLocked { get; set; }
 

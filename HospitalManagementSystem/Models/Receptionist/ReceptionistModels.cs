@@ -28,7 +28,7 @@ public sealed class ReceptionistPatient
     [JsonPropertyName("medical_history")] public string? MedicalHistory { get; set; }
 
     public string CodeDisplay => string.IsNullOrWhiteSpace(PatientCode)
-        ? "BN-" + Id.ToString("N")[..8].ToUpperInvariant()
+        ? "Chưa cấp mã"
         : PatientCode;
 
     public string DateOfBirthLabel => DateOfBirth == default

@@ -12,12 +12,14 @@ public sealed class AdminOverview
 public sealed class AdminAccount
 {
  [JsonPropertyName("id")] public Guid Id { get; set; }
+ [JsonPropertyName("account_code")] public string? AccountCode { get; set; }
  [JsonPropertyName("email")] public string Email { get; set; } = "";
  [JsonPropertyName("role")] public string Role { get; set; } = "";
  [JsonPropertyName("is_locked")] public bool IsLocked { get; set; }
  [JsonPropertyName("created_at")] public DateTimeOffset? CreatedAt { get; set; }
  [JsonPropertyName("full_name")] public string? FullName { get; set; }
  public string LoginName => string.IsNullOrWhiteSpace(Email) ? Id.ToString("N")[..8] : Email.Split('@')[0];
+ public string AccountCodeDisplay => string.IsNullOrWhiteSpace(AccountCode) ? "—" : AccountCode;
  public string RoleLabel => Role switch { "patient" => "Bệnh nhân", "doctor" => "Bác sĩ", "receptionist" => "Lễ tân", "admin" => "Quản trị viên", _ => Role };
  public string StatusLabel => IsLocked ? "Đã khóa" : "Đang hoạt động";
  public string CreatedLabel => CreatedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—";
