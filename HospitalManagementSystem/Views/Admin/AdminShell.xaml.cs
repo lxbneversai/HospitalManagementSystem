@@ -14,6 +14,11 @@ public partial class AdminShell : UserControl
  public AdminService Service { get; }
  private bool _started,_busy;
  private string _route="home";
+ private static readonly HashSet<string> DemoAccountEmails = new(StringComparer.OrdinalIgnoreCase)
+ {
+  "helloagain2@gmail.com",
+  "letan.test01@example.com"
+ };
  public AdminShell(AdminService? service=null){Service=service??AdminService.Default;InitializeComponent();}
  private async void View_Loaded(object sender,RoutedEventArgs e){if(_started)return;_started=true;await NavigateAsync("home");}
  private async void Navigate_Click(object sender,RoutedEventArgs e)=>await NavigateAsync((string)((Button)sender).Tag);
@@ -68,6 +73,7 @@ public partial class AdminShell : UserControl
  private async Task<UIElement> BuildAccountsAsync()
  {
   var accounts=await Service.GetAccountsAsync();
+  accounts.RemoveAll(account => DemoAccountEmails.Contains(account.Email));
   var card=Card();var content=new StackPanel();content.Children.Add(TitleRow("Danh sách tài khoản","Tạo tài khoản nhân viên",()=>_ = CreateStaffAccountAsync()));
   var search=Input("Tìm theo mã, tên đăng nhập hoặc email");search.Margin=new Thickness(0,0,0,12);content.Children.Add(search);
   var grid=BuildTable();AddCol(grid,"Mã tài khoản","AccountCodeDisplay",.85);AddCol(grid,"Tên đăng nhập","LoginName",1.1);AddCol(grid,"Email","Email",1.5);AddCol(grid,"Vai trò","RoleLabel",1.05);AddCol(grid,"Trạng thái","StatusLabel",1.05);
