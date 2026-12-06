@@ -1,0 +1,36 @@
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
+
+#define MyAppName "Hospital Management System"
+#define MyAppExeName "HospitalManagementSystem.exe"
+
+[Setup]
+AppId={{8B4C6BCB-964D-49E5-8C6A-29AC5653F9A8}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher=HospitalManagementSystem
+DefaultDirName={localappdata}\Programs\HospitalManagementSystem
+DefaultGroupName={#MyAppName}
+UninstallDisplayIcon={app}\{#MyAppExeName}
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64
+ArchitecturesInstallIn64BitMode=x64
+WizardStyle=modern
+OutputDir=..\artifacts\installer
+OutputBaseFilename=HospitalManagementSystem-Setup-x64
+Compression=lzma2
+SolidCompression=yes
+ChangesAssociations=no
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Files]
+Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{userprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: postinstall nowait skipifsilent
