@@ -24,7 +24,15 @@ internal static class Program
     {
         var dispatcher=Dispatcher.CurrentDispatcher;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-        var app=new HospitalManagementSystem.App(); app.InitializeComponent(); app.ShutdownMode=ShutdownMode.OnExplicitShutdown;
+        // The harness renders its own views and loads the same styles as the application.
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        foreach (var resource in new[] { "Shared/Branding", "Auth/AuthStyles", "Shared/WorkspaceStyles", "Patient/PatientStyles", "Patient/PatientArtwork" })
+        {
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/HospitalManagementSystem;component/Views/{resource}.xaml")
+            });
+        }
         var task=RunAsync(args);
         task.ContinueWith(_=>dispatcher.BeginInvokeShutdown(DispatcherPriority.Background),TaskScheduler.Default);
         Dispatcher.Run();
