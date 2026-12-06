@@ -98,6 +98,27 @@
 			</Grid>
 		</Border>
 
+		<UniformGrid x:Name="OverviewPanel" Columns="3" Margin="-8,0,-8,22" Visibility="Collapsed">
+			<Border Style="{StaticResource WorkspaceCard}" Margin="8,0">
+				<StackPanel>
+					<TextBlock Text="Tổng số hồ sơ bệnh nhân" Foreground="{StaticResource WorkspaceMutedBrush}" TextWrapping="Wrap"/>
+					<TextBlock Text="{Binding PatientCount}" FontSize="26" FontWeight="Bold"/>
+				</StackPanel>
+			</Border>
+			<Border Style="{StaticResource WorkspaceCard}" Margin="8,0">
+				<StackPanel>
+					<TextBlock Text="Lịch chờ xác nhận" Foreground="{StaticResource WorkspaceMutedBrush}" TextWrapping="Wrap"/>
+					<TextBlock Text="{Binding PendingCount}" FontSize="26" FontWeight="Bold"/>
+				</StackPanel>
+			</Border>
+			<Border Style="{StaticResource WorkspaceCard}" Margin="8,0">
+				<StackPanel>
+					<TextBlock Text="Lịch đã xác nhận" Foreground="{StaticResource WorkspaceMutedBrush}" TextWrapping="Wrap"/>
+					<TextBlock Text="{Binding ConfirmedCount}" FontSize="26" FontWeight="Bold"/>
+				</StackPanel>
+			</Border>
+		</UniformGrid>
+
 		<!-- CÁC THẺ CHỨC NĂNG CỦA LỄ TÂN -->
 		<UniformGrid Columns="3" Margin="-8,0,-8,0">
 			<!-- Thẻ 1: Quản lý bệnh nhân -->

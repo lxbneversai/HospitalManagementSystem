@@ -63,6 +63,7 @@ public partial class ReceptionistShell : UserControl
         SetProfile(await Service.GetProfileAsync());
 
         UIElement page;
+        HomePage? home = null;
         switch (route)
         {
             case "profile":
@@ -99,7 +100,7 @@ public partial class ReceptionistShell : UserControl
 
             default:
                 route = "home";
-                page = new HomePage(this);
+                page = home = new HomePage(this);
                 break;
         }
 
@@ -116,7 +117,7 @@ public partial class ReceptionistShell : UserControl
         };
 
         PageHost.Content = page;
-        ReloadButton.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
+        ReloadButton.Visibility = Visibility.Visible;
         PageTitle.Visibility = PageSubtitle.Visibility = route == "home" ? Visibility.Collapsed : Visibility.Visible;
         Workspace.ScrollToTop();
 
@@ -128,6 +129,7 @@ public partial class ReceptionistShell : UserControl
             button.BorderBrush = active ? (Brush)FindResource("WorkspaceAccentBrush") : Brushes.Transparent;
             button.FontWeight = FontWeights.Normal;
         }
+        if (home is not null) home.ShowOverview(await Service.GetOverviewAsync());
     });
 
     public void SetProfile(ReceptionistProfile profile)

@@ -20,6 +20,7 @@ public partial class AccountRoleDialog : Window
 
     private sealed record ProfileChoice(Guid Id, string Label, Guid? UserId);
     private string SelectedRole => (Role.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
+    private Guid? SelectedPatientProfileId => _ownProfileId ?? (PatientProfile.SelectedItem as AdminPatientRoleProfile)?.Id;
 
     public AccountRoleDialog(AdminService service, AdminAccount account)
     {
@@ -44,27 +45,45 @@ public partial class AccountRoleDialog : Window
         string role = SelectedRole;
         _loadedRole = null;
         _ownProfileId = null;
-        StaffProfilePanel.Visibility = LinkedProfileText.Visibility = Visibility.Collapsed;
+        StaffProfilePanel.Visibility = PatientProfilePanel.Visibility = LinkedProfileText.Visibility = Visibility.Collapsed;
+        PatientProfile.ItemsSource = null;
         ErrorText.Visibility = Visibility.Collapsed;
-        bool staff = role is "doctor" or "receptionist";
-        ReloadProfilesButton.Visibility = staff ? Visibility.Visible : Visibility.Collapsed;
-        _loading = staff;
-        SaveButton.IsEnabled = !staff;
-        LoadingText.Visibility = staff ? Visibility.Visible : Visibility.Collapsed;
-        if (!staff) return;
+        _loading = RequiresProfile(role);
+        ReloadProfilesButton.Visibility = LoadingText.Visibility = _loading ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSaveButton();
+        if (!_loading) return;
         try
         {
+            if (role == "patient")
+            {
+                var patientProfiles = await _service.GetPatientRoleProfilesAsync(_account.Id);
+                if (_closed || version != _loadVersion) return;
+                _loadedRole = role;
+                var linked = patientProfiles.FirstOrDefault(profile => profile.IsLinked);
+                if (linked is not null)
+                {
+                    ShowLinkedProfile(linked.Id, linked.Label);
+                }
+                else
+                {
+                    bool hasChoices = patientProfiles.Count > 0;
+                    PatientProfile.ItemsSource = patientProfiles;
+                    PatientProfile.SelectedIndex = -1;
+                    PatientProfile.Visibility = PatientProfileHint.Visibility = hasChoices ? Visibility.Visible : Visibility.Collapsed;
+                    NoPatientProfileText.Visibility = hasChoices ? Visibility.Collapsed : Visibility.Visible;
+                    PatientProfilePanel.Visibility = Visibility.Visible;
+                }
+                return;
+            }
             List<ProfileChoice> profiles = role == "doctor"
                 ? (await _service.GetDoctorsAsync()).Select(p => new ProfileChoice(p.Id, $"{p.DoctorCode} — {p.FullName} ({p.Email ?? "Chưa có email"})", p.UserId)).ToList()
                 : (await _service.GetReceptionistsAsync()).Select(p => new ProfileChoice(p.Id, $"{p.EmployeeCode} — {p.FullName} ({p.Email ?? "Chưa có email"})", p.UserId)).ToList();
             if (_closed || version != _loadVersion) return;
             var owned = profiles.FirstOrDefault(profile => profile.UserId == _account.Id);
-            _ownProfileId = owned?.Id;
             _loadedRole = role;
             if (owned is not null)
             {
-                LinkedProfileText.Text = "Hồ sơ đã liên kết\n" + owned.Label;
-                LinkedProfileText.Visibility = Visibility.Visible;
+                ShowLinkedProfile(owned.Id, owned.Label);
             }
             else
             {
@@ -89,9 +108,31 @@ public partial class AccountRoleDialog : Window
             {
                 _loading = false;
                 LoadingText.Visibility = Visibility.Collapsed;
-                SaveButton.IsEnabled = _loadedRole == role;
+                UpdateSaveButton();
             }
         }
+    }
+
+    private static bool RequiresProfile(string role) => role is "patient" or "doctor" or "receptionist";
+
+    private void ShowLinkedProfile(Guid id, string label)
+    {
+        _ownProfileId = id;
+        LinkedProfileText.Text = "Hồ sơ đã liên kết\n" + label;
+        LinkedProfileText.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateSaveButton()
+    {
+        string role = SelectedRole;
+        SaveButton.IsEnabled = !_loading && !_saving && role.Length > 0
+            && (!RequiresProfile(role) || _loadedRole == role)
+            && (role != "patient" || SelectedPatientProfileId.HasValue);
+    }
+
+    private void PatientProfile_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_ready) UpdateSaveButton();
     }
 
     private void ProfileMode_Changed(object sender, SelectionChangedEventArgs e)
@@ -114,7 +155,13 @@ public partial class AccountRoleDialog : Window
         string role = SelectedRole;
         if (string.IsNullOrEmpty(role)) { ShowError("Vui lòng chọn vai trò."); return; }
         bool staff = role is "doctor" or "receptionist";
-        if (staff && _loadedRole != role) { ShowError("Vui lòng tải lại hồ sơ trước khi lưu."); return; }
+        if (RequiresProfile(role) && _loadedRole != role) { ShowError("Vui lòng tải lại hồ sơ trước khi lưu."); return; }
+        Guid? patientProfileId = role == "patient" ? SelectedPatientProfileId : null;
+        if (role == "patient" && !patientProfileId.HasValue)
+        {
+            ShowError("Vui lòng chọn hồ sơ bệnh nhân chưa liên kết.");
+            return;
+        }
         if (staff && _ownProfileId is null && ProfileMode.SelectedIndex == 0 && ExistingProfile.SelectedItem is not ProfileChoice)
         {
             ShowError("Chọn hồ sơ có sẵn hoặc chọn Tạo hồ sơ mới.");
@@ -126,7 +173,11 @@ public partial class AccountRoleDialog : Window
         ErrorText.Visibility = Visibility.Collapsed;
         try
         {
-            if (staff)
+            if (patientProfileId is Guid profileId)
+            {
+                await _service.AssignPatientRoleAsync(_account.Id, profileId);
+            }
+            else if (staff)
             {
                 await _service.AssignStaffRoleAsync(new StaffRoleAssignment
                 {
@@ -144,7 +195,8 @@ public partial class AccountRoleDialog : Window
         finally
         {
             _saving = false;
-            Form.IsEnabled = CancelButton.IsEnabled = SaveButton.IsEnabled = true;
+            Form.IsEnabled = CancelButton.IsEnabled = true;
+            UpdateSaveButton();
             SaveButton.Content = "Lưu quyền";
         }
     }

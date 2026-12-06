@@ -72,7 +72,27 @@
        </StackPanel>
       </Grid>
      </Border>
-     <ItemsControl ItemsSource="{Binding}" Margin="-7,0,-7,0">
+     <UniformGrid Columns="3" Margin="-7,0,-7,18">
+      <Border Style="{StaticResource WorkspaceCard}" Margin="7,0">
+       <StackPanel>
+        <TextBlock Text="Tổng số tài khoản" Foreground="{StaticResource WorkspaceMutedBrush}" />
+        <TextBlock Text="{Binding Overview.AccountCount}" FontSize="26" FontWeight="Bold" />
+       </StackPanel>
+      </Border>
+      <Border Style="{StaticResource WorkspaceCard}" Margin="7,0">
+       <StackPanel>
+        <TextBlock Text="Tổng số hồ sơ bác sĩ" Foreground="{StaticResource WorkspaceMutedBrush}" />
+        <TextBlock Text="{Binding Overview.DoctorCount}" FontSize="26" FontWeight="Bold" />
+       </StackPanel>
+      </Border>
+      <Border Style="{StaticResource WorkspaceCard}" Margin="7,0">
+       <StackPanel>
+        <TextBlock Text="Tổng số hồ sơ lễ tân" Foreground="{StaticResource WorkspaceMutedBrush}" />
+        <TextBlock Text="{Binding Overview.ReceptionistCount}" FontSize="26" FontWeight="Bold" />
+       </StackPanel>
+      </Border>
+     </UniformGrid>
+     <ItemsControl ItemsSource="{Binding Cards}" Margin="-7,0,-7,0">
       <ItemsControl.ItemsPanel>
        <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>

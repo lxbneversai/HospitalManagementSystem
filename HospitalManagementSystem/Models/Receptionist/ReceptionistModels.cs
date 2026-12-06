@@ -3,6 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace HospitalManagementSystem.Models.Receptionist;
 
+public sealed class ReceptionistOverview
+{
+    [JsonPropertyName("patient_count")] public long PatientCount { get; set; }
+    [JsonPropertyName("pending_count")] public long PendingCount { get; set; }
+    [JsonPropertyName("confirmed_count")] public long ConfirmedCount { get; set; }
+}
+
 public sealed class ReceptionistProfile
 {
     [JsonPropertyName("id")] public Guid Id { get; set; }

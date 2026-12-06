@@ -24,6 +24,15 @@ public sealed class AdminAccount
  public string StatusLabel => IsLocked ? "Đã khóa" : "Đang hoạt động";
  public string CreatedLabel => CreatedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—";
 }
+public sealed class AdminPatientRoleProfile
+{
+ [JsonPropertyName("id")] public Guid Id { get; set; }
+ [JsonPropertyName("patient_code")] public string? PatientCode { get; set; }
+ [JsonPropertyName("full_name")] public string FullName { get; set; } = "";
+ [JsonPropertyName("is_linked")] public bool IsLinked { get; set; }
+ public string Label => $"{(string.IsNullOrWhiteSpace(PatientCode) ? Id.ToString("D") : PatientCode)} — {FullName}";
+}
+
 public sealed class AdminDoctor
 {
  [JsonPropertyName("id")] public Guid Id { get; set; }

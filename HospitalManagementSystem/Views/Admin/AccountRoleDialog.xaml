@@ -23,6 +23,17 @@
     <TextBlock x:Name="LoadingText" Text="Đang tải hồ sơ..." Visibility="Collapsed"
                Foreground="{StaticResource WorkspaceMutedBrush}" Margin="0,12,0,0"/>
     <TextBlock x:Name="LinkedProfileText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,16,0,0"/>
+    <StackPanel x:Name="PatientProfilePanel" Visibility="Collapsed" Margin="0,16,0,0">
+     <TextBlock Text="Hồ sơ bệnh nhân" Style="{StaticResource FieldLabel}"/>
+     <ComboBox x:Name="PatientProfile" Style="{StaticResource WorkspaceSelect}" DisplayMemberPath="Label"
+               Tag="Chọn hồ sơ bệnh nhân chưa liên kết" AutomationProperties.Name="Hồ sơ bệnh nhân chưa liên kết"
+               SelectionChanged="PatientProfile_Changed"/>
+     <TextBlock x:Name="NoPatientProfileText" Text="Không có hồ sơ bệnh nhân chưa liên kết."
+                Foreground="{StaticResource WorkspaceMutedBrush}" Visibility="Collapsed" TextWrapping="Wrap"/>
+     <TextBlock x:Name="PatientProfileHint"
+                Text="Đối chiếu đúng mã hồ sơ và họ tên. Tài khoản sẽ được truy cập dữ liệu khám của hồ sơ đã chọn."
+                Foreground="{StaticResource WorkspaceMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+    </StackPanel>
     <StackPanel x:Name="StaffProfilePanel" Visibility="Collapsed" Margin="0,16,0,0">
      <TextBlock Text="Hồ sơ nhân viên" Style="{StaticResource FieldLabel}"/>
      <ComboBox x:Name="ProfileMode" Style="{StaticResource WorkspaceSelect}" SelectedIndex="0" SelectionChanged="ProfileMode_Changed">

@@ -31,6 +31,9 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
     public async Task<ReceptionistProfile> GetProfileAsync() =>
         (await CallAsync<ReceptionistProfile>("hms_receptionist_ensure_profile")).Single();
 
+    public async Task<ReceptionistOverview> GetOverviewAsync() =>
+        (await CallAsync<ReceptionistOverview>("hms_receptionist_overview")).Single();
+
     public Task<List<ReceptionistPatient>> GetPatientsAsync() =>
         ReadAllPagesAsync(offset => CallAsync<ReceptionistPatient>("hms_receptionist_patients", new { p_offset = offset }));
 
@@ -207,6 +210,8 @@ public static class ReceptionistErrors
             return code switch
             {
                 "23505" => "Số điện thoại, email hoặc mã bệnh nhân đã tồn tại trong hệ thống.",
+                "PGRST202" when database.Content?.Contains("hms_receptionist_overview", StringComparison.Ordinal) == true
+                    => "Chưa cài số liệu tổng quan Lễ tân. Chạy database/015_lab1_role_and_overview_fixes.sql trên Supabase.",
                 "PGRST202" => "Kiểm tra đã cài database/005_receptionist_module.sql và database/014_role_workflow_fixes.sql trên Supabase.",
                 "42501" => "Bạn không có quyền thực hiện thao tác này hoặc tài khoản đang bị khóa.",
                 _ => DatabaseErrors.GetMessage(ex)

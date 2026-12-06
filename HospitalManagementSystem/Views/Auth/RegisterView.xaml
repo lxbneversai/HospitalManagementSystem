@@ -23,10 +23,21 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,0,20">
                             <TextBlock Style="{StaticResource FieldLabel}">Ngày sinh <Run Text="*" Foreground="#DC5264" /></TextBlock>
-                            <!-- Language vi-VN ở UserControl giúp hiển thị ngày theo văn hóa Việt Nam. -->
-                            <DatePicker x:Name="BirthDateInput" SelectedDateFormat="Short" Height="48"
-                                        Style="{StaticResource BirthDatePicker}" DateValidationError="BirthDate_ValidationError"
-                                        AutomationProperties.Name="Ngày sinh, ngày tháng năm" TabIndex="1" />
+                            <DockPanel LastChildFill="True">
+                                <Button x:Name="BirthCalendarButton" DockPanel.Dock="Right" Width="48"
+                                        Margin="6,0,0,0" Height="48" Style="{StaticResource WorkspaceSecondary}"
+                                        Click="BirthCalendar_Click" IsTabStop="False"
+                                        AutomationProperties.Name="Mở lịch chọn ngày sinh" ToolTip="Mở lịch chọn ngày sinh">
+                                    <Path Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.8" Data="M 3,5 H 21 V 21 H 3 Z M 3,10 H 21 M 8,2 V 8 M 16,2 V 8" />
+                                </Button>
+                                <TextBox x:Name="BirthDateInput" Tag="dd/MM/yyyy" MaxLength="10"
+                                         AutomationProperties.Name="Ngày sinh, ngày tháng năm" TabIndex="1" />
+                            </DockPanel>
+                            <Popup x:Name="BirthCalendarPopup" PlacementTarget="{Binding ElementName=BirthDateInput}"
+                                   Placement="Bottom" StaysOpen="False" KeyboardNavigation.TabNavigation="Cycle">
+                                <Calendar x:Name="BirthCalendar" SelectedDatesChanged="BirthCalendar_Changed" KeyDown="BirthCalendar_KeyDown" />
+                            </Popup>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Margin="0,0,0,20">
                             <TextBlock Style="{StaticResource FieldLabel}">Giới tính <Run Text="*" Foreground="#DC5264" /></TextBlock>

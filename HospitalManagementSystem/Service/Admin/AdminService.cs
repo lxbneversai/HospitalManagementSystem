@@ -34,20 +34,38 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   string workShift = request.WorkShift.Trim();
   if (!AuthValidation.IsEmail(email)) throw new ArgumentException("Vui lòng nhập địa chỉ email hợp lệ.");
   if (request.Password.Length < 8 || request.Password.Length > 72) throw new ArgumentException("Mật khẩu phải có từ 8 đến 72 ký tự.");
-  if (request.Role is not ("doctor" or "receptionist")) throw new ArgumentException("Chọn vai trò Bác sĩ hoặc Lễ tân.");
-  if (fullName.Length is < 2 or > 150) throw new ArgumentException("Nhập họ tên hợp lệ.");
+  if (request.Role is not ("doctor" or "receptionist" or "patient")) throw new ArgumentException("Chọn vai trò Bác sĩ, Lễ tân hoặc Bệnh nhân.");
+  if (fullName.Length is < 2 or > 150) throw new ArgumentException("Nhập họ tên từ 2 đến 150 ký tự.");
   if (!AuthValidation.IsPhone(phone)) throw new ArgumentException("Số điện thoại không hợp lệ.");
-  if (request.Role == "doctor" && specialty.Length is < 2 or > 120) throw new ArgumentException("Nhập chuyên khoa từ 2 đến 120 ký tự.");
-  if (workShift.Length > 100) throw new ArgumentException("Ca làm việc tối đa 100 ký tự.");
+
+  string payload;
+  if (request.Role == "patient")
+  {
+   var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)); // Ngày hiện tại ở Việt Nam.
+   if (request.DateOfBirth is not { } dateOfBirth || dateOfBirth > today || dateOfBirth < today.AddYears(-130))
+    throw new ArgumentException("Ngày sinh phải hợp lệ, không ở tương lai và cách ngày hiện tại tối đa 130 năm.");
+   if (!AuthValidation.IsGender(request.Gender)) throw new ArgumentException("Vui lòng chọn giới tính.");
+   payload = JsonSerializer.Serialize(new
+   {
+    email, password = request.Password, role = request.Role, full_name = fullName,
+    phone, date_of_birth = dateOfBirth, gender = request.Gender
+   });
+  }
+  else
+  {
+   if (request.Role == "doctor" && specialty.Length is < 2 or > 120) throw new ArgumentException("Nhập chuyên khoa từ 2 đến 120 ký tự.");
+   if (workShift.Length > 100) throw new ArgumentException("Ca làm việc tối đa 100 ký tự.");
+   payload = JsonSerializer.Serialize(new
+   {
+    email, password = request.Password, role = request.Role, full_name = fullName,
+    phone, specialty, work_shift = workShift
+   });
+  }
 
   using var httpRequest = new HttpRequestMessage(HttpMethod.Post, SupabaseService.FunctionsUrl + "/admin-create-user");
   httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
   httpRequest.Headers.Add("apikey", SupabaseService.ClientPublishableKey);
-  httpRequest.Content = new StringContent(JsonSerializer.Serialize(new
-  {
-   email, password = request.Password, role = request.Role, code = request.Code?.Trim() ?? "", full_name = fullName,
-   phone, specialty, work_shift = workShift
-  }), System.Text.Encoding.UTF8, "application/json");
+  httpRequest.Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
   using var response = await FunctionHttp.SendAsync(httpRequest);
   JsonDocument body;
   try { body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()); }
@@ -57,7 +75,7 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
   if (response.IsSuccessStatusCode) return;
   var message = body.RootElement.TryGetProperty("error", out var error) ? error.GetString() : null;
   throw new InvalidOperationException(string.IsNullOrWhiteSpace(message)
-   ? "Không tạo được tài khoản nhân viên. Vui lòng tải lại danh sách trước khi thử lại."
+   ? "Không tạo được tài khoản. Vui lòng tải lại danh sách trước khi thử lại."
    : message);
   }
  }
@@ -74,6 +92,20 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
  {
   ValidateAccountTarget(id);
   return (await CallAsync<AdminAccount>("hms_admin_set_account_lock", new { p_id = id, p_is_locked = isLocked })).Single();
+ }
+
+ public Task<List<AdminPatientRoleProfile>> GetPatientRoleProfilesAsync(Guid accountId)
+ {
+  ValidateAccountTarget(accountId);
+  return CallAsync<AdminPatientRoleProfile>("hms_admin_patient_role_profiles", new { p_id = accountId });
+ }
+
+ public async Task<AdminAccount> AssignPatientRoleAsync(Guid accountId, Guid profileId)
+ {
+  ValidateAccountTarget(accountId);
+  if (profileId == Guid.Empty) throw new ArgumentException("Vui lòng chọn hồ sơ bệnh nhân.");
+  return (await CallAsync<AdminAccount>("hms_admin_assign_patient_role",
+   new { p_id = accountId, p_profile_id = profileId })).Single();
  }
 
  public async Task<AdminAccount> AssignStaffRoleAsync(StaffRoleAssignment request)
@@ -171,6 +203,9 @@ public sealed class AdminService(Supabase.Client client, Func<Task> initialize, 
    if(code=="P0001"&&json.RootElement.TryGetProperty("message",out var m)&&m.GetString() is string msg&&msg.StartsWith("HMS: ",StringComparison.Ordinal))return msg[5..];
    return code switch
    {
+    "PGRST202" when db.Content?.Contains("hms_admin_patient_role_profiles", StringComparison.Ordinal) == true
+        || db.Content?.Contains("hms_admin_assign_patient_role", StringComparison.Ordinal) == true
+        => "Chưa cài tính năng liên kết hồ sơ bệnh nhân. Chạy database/015_lab1_role_and_overview_fixes.sql trên Supabase.",
     "42702" => "Hàm phân quyền trên Supabase cần cập nhật. Chạy database/007_admin_account_permissions.sql.",
     "PGRST202" => "Chưa cài đủ hàm Admin trên Supabase. Kiểm tra các script database/005, 007, 008 và 011.",
     "42501" => "Tài khoản không có quyền quản trị hoặc đang bị khóa.",

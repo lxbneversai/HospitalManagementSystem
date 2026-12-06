@@ -127,8 +127,10 @@ await db.exec(await sql('005_receptionist_module.sql'));
 await db.exec('alter table auth.users add column created_at timestamptz default now(), add column raw_app_meta_data jsonb; create role service_role');
 for (const name of [
     '005_admin_module', '006_admin_create_accounts', '007_admin_account_permissions', '008_admin_role_profiles',
-    '009_admin_doctor_schedules', '010_admin_staff_metadata_update', '011_sequential_account_codes',
-    '014_role_workflow_fixes', '014_role_workflow_fixes'
+    '009_admin_doctor_schedules', '010_admin_staff_metadata_update', '011_sequential_account_codes', '012_admin_patient_role_profiles',
+    '013_admin_create_patient_accounts', '014_role_workflow_fixes', '014_role_workflow_fixes',
+    '015_lab1_role_and_overview_fixes', '015_lab1_role_and_overview_fixes',
+    '016_lab1_lookup_and_staff_contacts', '016_lab1_lookup_and_staff_contacts'
 ]) {
  await db.exec(await sql(`${name}.sql`));
 }
@@ -310,6 +312,21 @@ await asUser(receptionistUser, async () => {
   'Ngày sinh không hợp lệ', 'Lễ tân từ chối ngày sinh ngoài giới hạn của đăng ký');
 });
 
+await asUser(du, async () => {
+ const displayCode = 'LH-' + clinical.slice(0, 8).toUpperCase();
+ const match = (await db.query('select * from hms_doctor_appointments($1)', [displayCode])).rows;
+ check(match.length === 1 && match[0].id === clinical, 'DOC_APPT_01: mã LH hiển thị trả đúng lịch của bác sĩ');
+ const trimmed = (await db.query('select * from hms_doctor_appointments($1)', ['  ' + displayCode.toLowerCase() + '  '])).rows;
+ check(trimmed[0]?.id === clinical, 'Tìm mã lịch không phân biệt hoa thường và bỏ khoảng trắng đầu/cuối');
+ const nameMatches = (await db.query("select * from hms_doctor_appointments('Nguyễn Văn An')")).rows;
+ check(nameMatches.some(visit => visit.id === clinical), 'Tìm lịch theo tên bệnh nhân vẫn hoạt động');
+ const filteredOut = (await db.query('select * from hms_doctor_appointments($1,$2,null)', [displayCode,tomorrow])).rows;
+ const foreignCode = 'LH-' + newPending.slice(0, 8);
+ const inaccessible = (await db.query('select * from hms_doctor_appointments($1)', [foreignCode])).rows;
+ check(filteredOut.length === 0 && inaccessible.length === 0, 'Giữ bộ lọc ngày và không đọc lịch của bác sĩ khác theo mã');
+});
+
+
 await db.query("insert into receptionists(user_id,employee_code,full_name,phone) values($1,'LT-OLD-DOCTOR','Đổi vai trò','0903333311')", [du]);
 await asUser(admin, () => db.query("select * from hms_admin_set_account_role($1,'receptionist')", [du]));
 await asUser(p2, async () => {
@@ -318,5 +335,91 @@ await asUser(p2, async () => {
  await reject(() => db.query("select * from hms_patient_book($1,$2,'10:00',null)", [d1,future]), 'Khung giờ',
   'Không đặt thêm lịch từ danh sách cũ sau khi bác sĩ đổi vai trò');
 });
+const count = async (query) => (await db.query(query)).rows[0].total;
+const expectedPatients = await count('select count(*)::int as total from patients');
+const expectedPending = await count("select count(*)::int as total from appointments where status='pending'");
+const expectedConfirmed = await count("select count(*)::int as total from appointments where status='confirmed'");
+await asUser(receptionistUser, async () => {
+ const [{patient_count,pending_count,confirmed_count}] = (await db.query('select * from hms_receptionist_overview()')).rows;
+ check(Number(patient_count)===expectedPatients && Number(pending_count)===expectedPending && Number(confirmed_count)===expectedConfirmed,
+    'REC_HOME_01: Số liệu lễ tân khớp số bệnh nhân, lịch chờ và lịch đã xác nhận');
+});
+await asUser(p2, () => reject(() => db.query('select * from hms_receptionist_overview()'), 'Lễ tân',
+ 'Số liệu tổng quan lễ tân yêu cầu vai trò và hồ sơ liên kết'));
+
+const expectedAccounts = await count('select count(*)::int as total from user_accounts');
+const expectedDoctors = await count('select count(*)::int as total from doctors');
+const expectedReceptionists = await count('select count(*)::int as total from receptionists');
+await asUser(admin, async () => {
+ const [{account_count, doctor_count, receptionist_count}] = (await db.query('select * from hms_admin_overview()')).rows;
+ check(Number(account_count)===expectedAccounts && Number(doctor_count)===expectedDoctors && Number(receptionist_count)===expectedReceptionists,
+    'ADM_HOME_01: Số liệu Admin khớp số tài khoản, hồ sơ bác sĩ và hồ sơ lễ tân');
+});
+
+const accounts = ['32345678-1234-4234-8234-123456789012', '32345678-1234-4234-8234-123456789013', '32345678-1234-4234-8234-123456789014'];
+for (const [i, id] of accounts.entries()) {
+ await db.query('insert into auth.users(id,email) values($1,$2)', [id, 'lab1-staff-link-' + i + '@example.test']);
+}
+const [doctorAccount, receptionistAccount, otherAccount] = accounts;
+const assignmentSql = 'select * from hms_admin_assign_staff_role($1,$2,$3)';
+await asUser(admin, async () => {
+ const {id: doctorProfile, doctor_code} = (await db.query(
+  "select * from hms_admin_save_doctor(null,null,'Hồ sơ bác sĩ chờ liên kết','Tim mạch','0905244010','doctor-profile@example.test')")).rows[0];
+ const {id: deskProfile, employee_code} = (await db.query(
+  "select * from hms_admin_save_receptionist(null,null,'Hồ sơ lễ tân chờ liên kết','0905244011','desk-profile@example.test','Ca sáng')")).rows[0];
+ const doctorRole = (await db.query(assignmentSql,[doctorAccount,'doctor',doctorProfile])).rows[0];
+ const deskRole = (await db.query(assignmentSql,[receptionistAccount,'receptionist',deskProfile])).rows[0];
+ const doctor = (await db.query('select * from hms_admin_doctors($1)',[doctor_code])).rows[0];
+ const desk = (await db.query('select * from hms_admin_receptionists($1)',[employee_code])).rows[0];
+ check(doctorRole.role==='doctor' && doctor.user_id===doctorAccount && doctor.email==='doctor-profile@example.test',
+   'ADM_ACC_04: Phân quyền giữ thông tin hồ sơ bác sĩ có sẵn và liên kết đúng UID');
+ check(deskRole.role==='receptionist' && desk.user_id===receptionistAccount && desk.work_shift==='Ca sáng',
+   'ADM_ACC_06: Phân quyền giữ ca làm của hồ sơ lễ tân có sẵn và liên kết đúng UID');
+ await reject(() => db.query(assignmentSql,[otherAccount,'doctor',doctorProfile]),'đã liên kết','Giữ nguyên hồ sơ đã thuộc tài khoản khác');
+ await reject(() => db.query('select * from hms_admin_delete_doctor($1)',[doctorProfile]),'Không thể xóa','Không xóa hồ sơ bác sĩ đã liên kết');
+ const removable = (await db.query("select * from hms_admin_save_doctor(null,null,'Bác sĩ thử xóa','Tiêu hóa','0905244012',null)")).rows[0];
+ const deleted = (await db.query('select * from hms_admin_delete_doctor($1)',[removable.id])).rows[0];
+ check(deleted.id===removable.id && (await db.query('select * from hms_admin_doctors($1)',[removable.doctor_code])).rows.length===0,
+   'ADM_DOC_06: Hồ sơ chưa liên kết được xóa và không còn trong danh sách sau khi tải lại');
+
+ const choices = (await db.query('select * from hms_admin_patient_role_profiles($1)',[doctorAccount])).rows;
+ check(choices.some(choice=>choice.id===walkIn.id && !choice.is_linked) && !choices.some(choice=>choice.id===pid1),
+   'Danh sách chỉ đưa hồ sơ bệnh nhân trống hoặc đã gắn đúng tài khoản');
+ const patientRole = (await db.query('select * from hms_admin_assign_patient_role($1,$2)',[doctorAccount,walkIn.id])).rows[0];
+ const own = (await db.query('select * from hms_admin_patient_role_profiles($1)',[doctorAccount])).rows;
+ check(patientRole.role==='patient' && own.length===1 && own[0].id===walkIn.id && own[0].is_linked,
+   'ADM_ACC_03: Gắn hồ sơ bệnh nhân và đổi vai trò nguyên tử; tải lại trả đúng hồ sơ đã gắn');
+ await reject(() => db.query('select * from hms_admin_assign_patient_role($1,$2)',[otherAccount,walkIn.id]),
+  'đã liên kết','Không gán lại hồ sơ bệnh nhân đã có chủ cho tài khoản khác');
+});
+await asUser(receptionistAccount, async () => {
+ const row = (await db.query('select * from hms_receptionist_ensure_profile()')).rows[0];
+ check(row.user_id===receptionistAccount, 'Lễ tân vừa được phân quyền đọc đúng hồ sơ của mình');
+});
+await asUser(doctorAccount, async () => {
+ const row = (await db.query('select * from hms_patient_ensure_profile()')).rows[0];
+ check(row.id===walkIn.id && row.user_id===doctorAccount, 'Vai trò bệnh nhân vừa gán truy cập đúng hồ sơ đã liên kết');
+});
+await asUser(admin, async () => {
+ const save = (id, name, phone, email) => db.query(
+  'select * from hms_admin_save_receptionist($1,null,$2,$3,$4,null)', [id,name,phone,email]);
+ const existing = (await save(null,'Lễ tân gốc','0904444001','desk-duplicate@example.test')).rows[0];
+ const other = (await save(null,'Lễ tân khác','0904444002',null)).rows[0];
+ await reject(() => save(null,'Hồ sơ trùng điện thoại','+84 904 444 001',null),
+   'hms_receptionists_phone_key_uq','ADM_REC_03: chặn trùng số điện thoại dạng +84 và đầu 0');
+ await reject(() => save(null,'Hồ sơ trùng email','0904444003','  DESK-DUPLICATE@example.test  '),
+   'hms_receptionists_email_key_uq','ADM_REC_03: chặn trùng email khác hoa thường và khoảng trắng');
+ await reject(() => save(other.id,'Hồ sơ cập nhật','0904444002','desk-duplicate@example.test'),
+   'hms_receptionists_email_key_uq','Chặn cả cập nhật hồ sơ khác sang email đã dùng');
+ await reject(() => save(null,'','0904444004',null),'họ tên','Từ chối hồ sơ lễ tân thiếu tên ở RPC');
+ await reject(() => save(null,'Lễ tân số sai','123',null),'Số điện thoại','Từ chối định dạng điện thoại sai ở RPC');
+ const refreshed = (await save(existing.id,'Lễ tân gốc','0904444001','desk-duplicate@example.test')).rows[0];
+ const retained = (await db.query("select * from hms_admin_receptionists('Lễ tân khác')")).rows[0];
+ check(refreshed.id === existing.id && refreshed.employee_code === existing.employee_code &&
+    retained.id === other.id && retained.email === null,
+   'ADM_REC_03: lưu lại chính hồ sơ hợp lệ và không thay đổi hồ sơ khác sau khi bị từ chối');
+});
+
+
 await db.close();
 console.log(`PASS: ${checks} kiểm tra SQL trên PostgreSQL cục bộ (PGlite). Không kết nối Supabase thật.`);

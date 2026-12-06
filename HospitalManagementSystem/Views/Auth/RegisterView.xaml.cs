@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using HospitalManagementSystem.Services;
 
 namespace HospitalManagementSystem.Views.Auth;
@@ -11,6 +12,8 @@ namespace HospitalManagementSystem.Views.Auth;
 public partial class RegisterView : UserControl
 {
     private bool _busy;
+    private static readonly CultureInfo BirthDateCulture = CultureInfo.GetCultureInfo("vi-VN");
+    private static readonly string[] BirthDateFormats = ["d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy", "dd/MM/yyyy"];
     // Hai tham số lần lượt là email điền sẵn và thông báo cần hiện ở màn đăng nhập.
     public event Action<string, string>? LoginRequested;
 
@@ -18,17 +21,38 @@ public partial class RegisterView : UserControl
     {
         InitializeComponent();
         // Không cho chọn ngày sinh trong tương lai từ lịch.
-        BirthDateInput.DisplayDateEnd = DateTime.Today;
+        BirthCalendar.DisplayDateEnd = DateTime.Today;
     }
 
     private void View_Loaded(object sender, RoutedEventArgs e) => NameInput.Focus();
 
-    private void BirthDate_ValidationError(object? sender, DatePickerDateValidationErrorEventArgs e)
+    private void BirthCalendar_Click(object sender, RoutedEventArgs e)
     {
-        // Hiện lỗi trên form thay vì để DatePicker ném ngoại lệ khi nhập ngày sai.
-        e.ThrowException = false;
-        StatusText.Text = "Ngày sinh không hợp lệ. Vui lòng nhập theo định dạng dd/MM/yyyy.";
+        BirthCalendar.SelectedDate = null;
+        BirthCalendar.DisplayDate = TryReadBirthDate(out var date) && date <= DateTime.Today ? date : DateTime.Today;
+        BirthCalendarPopup.IsOpen = true;
+        BirthCalendar.Focus();
     }
+
+    private void BirthCalendar_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (BirthCalendar.SelectedDate is not DateTime date) return;
+        BirthDateInput.Text = date.ToString("dd/MM/yyyy", BirthDateCulture);
+        BirthCalendarPopup.IsOpen = false;
+        BirthDateInput.Focus();
+        StatusText.Text = "";
+    }
+
+    private void BirthCalendar_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        BirthCalendarPopup.IsOpen = false;
+        BirthDateInput.Focus();
+        e.Handled = true;
+    }
+
+    private bool TryReadBirthDate(out DateTime date) => DateTime.TryParseExact(
+        BirthDateInput.Text.Trim(), BirthDateFormats, BirthDateCulture, DateTimeStyles.None, out date);
 
     // Trả thêm ngày sinh đã phân tích và số điện thoại đã chuẩn hóa để gửi cho dịch vụ.
     // Dừng ở lỗi đầu tiên, đưa con trỏ về trường cần sửa.
@@ -38,7 +62,7 @@ public partial class RegisterView : UserControl
         phone = AuthValidation.NormalizePhone(PhoneInput.Text);
         if (!AuthValidation.IsRequiredText(NameInput.Text)) return Invalid("Vui lòng nhập họ và tên.", NameInput);
         // Đọc ngày theo văn hóa Việt Nam và báo riêng từng giới hạn ngày sinh.
-        if (!DateTime.TryParse(BirthDateInput.Text, CultureInfo.GetCultureInfo("vi-VN"), DateTimeStyles.None, out birthDate))
+        if (!TryReadBirthDate(out birthDate))
             return Invalid("Vui lòng nhập ngày sinh hợp lệ theo định dạng dd/MM/yyyy.", BirthDateInput);
         if (birthDate.Date > DateTime.Today)
             return Invalid("Ngày sinh không được lớn hơn hôm nay.", BirthDateInput);
