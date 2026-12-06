@@ -29,10 +29,15 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\HospitalManagementSystem\Assets\HospitalIcon.ico"; DestDir: "{app}"; DestName: "HospitalIcon-{#MyAppVersion}.ico"; Flags: ignoreversion
+
+[InstallDelete]
+Type: files; Name: "{userdesktop}\{#MyAppName}.lnk"
+Type: files; Name: "{userprograms}\{#MyAppName}.lnk"
 
 [Icons]
-Name: "{userprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
-Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{userprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\HospitalIcon-{#MyAppVersion}.ico"
+Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\HospitalIcon-{#MyAppVersion}.ico"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: postinstall nowait skipifsilent
