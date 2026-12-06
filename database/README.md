@@ -16,6 +16,7 @@ Tài liệu này mô tả phần tài khoản dùng `public.user_accounts`, gồ
 8. Chạy `database/006_admin_create_accounts.sql`, `database/010_admin_staff_metadata_update.sql`, `database/007_admin_account_permissions.sql` và `database/008_admin_role_profiles.sql` theo thứ tự để bật tạo tài khoản nhân viên và gán hồ sơ/vai trò.
 9. Chạy `database/009_admin_doctor_schedules.sql` để bật quản lý lịch làm việc bác sĩ.
 10. Chạy `database/011_sequential_account_codes.sql` một lần để đổi mã hiện có và bật tự cấp mã `BN001`, `BS001`, `LT001`, `QL001`. Mã UUID liên kết nội bộ không đổi. Triển khai Edge Function theo [hướng dẫn tạo tài khoản](admin-create-accounts.md) sau migration này. Xem [hướng dẫn module Admin](../ADMIN_MODULE.md).
+11. Chạy [`014_role_workflow_fixes.sql`](014_role_workflow_fixes.sql) để đồng bộ quy tắc đặt và xác nhận lịch, bảo vệ bệnh án hoàn tất và ngăn ghi đè hồ sơ bệnh nhân. Cập nhật ứng dụng WPF cùng đợt để Lễ tân tiếp tục sửa được hồ sơ qua RPC yêu cầu dữ liệu đối chiếu.
 
 Trigger chạy ngay khi Supabase Auth tạo user, kể cả khi chưa có session vì đang chờ xác nhận email. `role` và `is_locked` được gán cố định trên server, không lấy từ form hoặc Auth metadata. Thêm account và tạo Auth user nằm trong cùng transaction. Nếu trigger lỗi, việc đăng ký cũng bị rollback; kiểm tra SQL/Database logs khi Auth báo lỗi lưu user.
 

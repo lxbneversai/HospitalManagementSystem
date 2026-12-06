@@ -124,6 +124,14 @@ await db.exec('reset role');
 await db.exec(await sql('004_doctor_module.sql'));
 await db.exec(await sql('005_receptionist_module.sql'));
 await db.exec(await sql('005_receptionist_module.sql'));
+await db.exec('alter table auth.users add column created_at timestamptz default now(), add column raw_app_meta_data jsonb; create role service_role');
+for (const name of [
+    '005_admin_module', '006_admin_create_accounts', '007_admin_account_permissions', '008_admin_role_profiles',
+    '009_admin_doctor_schedules', '010_admin_staff_metadata_update', '011_sequential_account_codes',
+    '014_role_workflow_fixes', '014_role_workflow_fixes'
+]) {
+ await db.exec(await sql(`${name}.sql`));
+}
 const receptionistUser = '66666666-6666-4666-8666-666666666666';
 const unlinkedUser = '77777777-7777-4777-8777-777777777777';
 const staff = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -141,7 +149,7 @@ await reject(()=>db.query(appointmentList),'permission denied','Người chưa �
 await db.exec('reset role');
 
 const createPatient = 'select * from hms_receptionist_create_patient($1,$2,$3,$4,$5,$6,$7)';
-const updatePatient = 'select * from hms_receptionist_update_patient($1,$2,$3,$4,$5,$6,$7,$8)';
+const updatePatient = 'select * from hms_receptionist_update_patient($1,$2,$3,$4,$5,$6,$7,$8,$9)';
 const change = (ids, target, reason = null) =>
  db.query('select * from hms_receptionist_change_appointments($1::uuid[],$2,$3)',[ids,target,reason]);
 const patientInput = [' Bệnh nhân tại quầy ','2000-01-01','Nữ','090 200 0002',' ','','Tiền sử ban đầu'];
@@ -164,13 +172,15 @@ await asUser(receptionistUser,async()=>{
   if (result.rows.length===0) throw new Error('RLS');
  }),'RLS','Lễ tân không ghi lịch trực tiếp bỏ qua RPC');
  walkIn=(await db.query(createPatient,patientInput)).rows[0];
- check(walkIn.user_id===null&&walkIn.phone==='0902000002'&&walkIn.email===null&&walkIn.patient_code.startsWith('BN-'),
+ check(walkIn.user_id===null&&walkIn.phone==='0902000002'&&walkIn.email===null&&/^BN\d{3,}$/.test(walkIn.patient_code),
   'Tạo hồ sơ tại quầy, sinh mã và chuẩn hóa dữ liệu');
  await reject(()=>db.query(createPatient,patientInput.with(3,'+84 902 000 002')),'đã thuộc một hồ sơ',
   'Kiểm tra số điện thoại trùng ở cả dạng đầu 0 và +84');
  await reject(()=>db.query(createPatient,patientInput.with(1,tomorrow)),'Ngày sinh','RPC từ chối ngày sinh trong tương lai');
  await reject(()=>db.query(createPatient,patientInput.with(3,'123')),'điện thoại','RPC từ chối số điện thoại sai');
- const edited=(await db.query(updatePatient,[walkIn.id,...patientInput.with(6,'Tiền sử cập nhật')])).rows[0];
+ const original = Object.fromEntries(['full_name','date_of_birth','gender','phone','email','address','medical_history']
+  .map(key => [key, key === 'date_of_birth' ? patientInput[1] : walkIn[key]]));
+ const edited=(await db.query(updatePatient,[walkIn.id,...patientInput.with(6,'Tiền sử cập nhật'),JSON.stringify(original)])).rows[0];
  check(edited.medical_history==='Tiền sử cập nhật'&&edited.patient_code===walkIn.patient_code,'Sửa hồ sơ và giữ nguyên mã bệnh nhân');
 
  const matching=(await db.query(`select * from hms_receptionist_appointments(
@@ -207,7 +217,7 @@ await asUser(p2,async()=>{
  check(slots.some(x=>x.slot_time==='08:00:00'),'Lễ tân hủy giúp bệnh nhân đặt lại giờ đã giải phóng');
 });
 const newPending = (await db.query(`insert into appointments(patient_id,doctor_id,appointment_date,appointment_time)
- values($1,$2,$3,'11:00') returning id`,[pid2,d2,tomorrow])).rows[0].id;
+ values($1,$2,$3,'09:30') returning id`,[pid2,d2,tomorrow])).rows[0].id;
 await asUser(receptionistUser,async()=>{
  const confirmed = await change([stillPending,newPending],'confirmed');
  check(confirmed.rows.length===2,'Xác nhận hàng loạt cập nhật đủ các lịch hợp lệ');
@@ -223,5 +233,90 @@ await asUser(receptionistUser,async()=>{
 });
 await db.query('update user_accounts set is_locked=true where id=$1',[receptionistUser]);
 await asUser(receptionistUser,()=>reject(()=>change([stillPending],'confirmed'),'bị khóa','Tài khoản lễ tân bị khóa không cập nhật lịch'));
+
+const admin = '88888888-8888-4888-8888-888888888888';
+await db.query("insert into auth.users(id,email) values($1,'admin@example.test')", [admin]);
+await db.query("update user_accounts set role='admin' where id=$1", [admin]);
+await db.query('update user_accounts set is_locked=false where id in ($1,$2)', [p1,receptionistUser]);
+
+const newDay = (await db.query("select extract(isodow from $1::date)::int as day", [tomorrow])).rows[0].day;
+const saveSchedule = (start, end) => db.query('select hms_admin_save_doctor_schedules($1,$2)', [d1,
+ JSON.stringify([{ day_of_week: newDay, start_time: start, end_time: end }])]);
+const future = (await db.query("select ($1::date+7)::text as date", [tomorrow])).rows[0].date;
+const protectedBooking = await asUser(p1, async () =>
+ (await db.query("select * from hms_patient_book($1,$2,'08:00',null)", [d1,future])).rows[0]);
+await asUser(admin, async()=>{
+ await reject(() => saveSchedule('08:30','10:00'), 'bỏ khung giờ', 'Giữ khung giờ đã có lịch chờ');
+ await reject(() => saveSchedule('07:45','10:00'), 'bỏ khung giờ', 'Đổi mốc chia ca không được làm mất khung giờ đã đặt');
+ check((await saveSchedule('08:00','11:00')).rows[0].hms_admin_save_doctor_schedules === 1,
+  'Cho phép đổi ca khi giữ các khung giờ đã đặt');
+});
+await asUser(receptionistUser, () => change([protectedBooking.id], 'confirmed'));
+await asUser(admin, () => reject(() => saveSchedule('08:30','11:00'), 'bỏ khung giờ', 'Giữ cả khung giờ đã xác nhận'));
+const outside = (await db.query("insert into appointments(patient_id,doctor_id,appointment_date,appointment_time) values($1,$2,$3,'12:00') returning id", [pid2,d1,future])).rows[0].id;
+await asUser(receptionistUser, () => reject(() => change([outside], 'confirmed'), 'ngoài khung giờ làm việc',
+ 'Lễ tân không xác nhận được lịch cũ nằm ngoài ca làm hiện tại'));
+
+const clinical = (await db.query(`insert into appointments(patient_id,doctor_id,appointment_date,appointment_time,status)
+ values($1,$2,$3::date-15,'15:00','confirmed') returning id`, [pid1,d1,tomorrow])).rows[0].id;
+const saveRecord = (diagnosis, final) => db.query('select * from hms_doctor_save_record($1,$2,null,null,$3)', [clinical,diagnosis,final]);
+await asUser(du, async () => {
+ check((await saveRecord('Nháp', false)).rows[0].status === 'draft', 'Bác sĩ vẫn lưu được bệnh án nháp');
+ check((await saveRecord('Hoàn tất', true)).rows[0].status === 'final', 'Bác sĩ hoàn tất được bệnh án nháp');
+ await reject(() => saveRecord('Bản nháp đến muộn', false), 'Hồ sơ đã hoàn tất', 'Bản nháp đến muộn bị từ chối');
+});
+await asUser(p1, async () => {
+ const record = (await db.query('select * from hms_patient_records() where appointment_id=$1', [clinical])).rows[0];
+ check(record?.diagnosis === 'Hoàn tất', 'Bệnh nhân đọc được đúng nội dung đã hoàn tất');
+});
+await asUser(du, async() => check((await saveRecord('Hoàn tất và đã cập nhật', true)).rows[0].status === 'final',
+ 'Thao tác cập nhật hồ sơ hoàn tất vẫn dùng được'));
+
+const expectedProfile = async id => (await db.query(`select jsonb_build_object('full_name',full_name,'date_of_birth',date_of_birth,
+ 'gender',gender,'phone',phone,'email',email,'address',address,'medical_history',medical_history) as profile
+ from patients where id=$1`, [id])).rows[0].profile;
+const guardedUpdate = (id, original, changes) => {
+ const fields = { ...original, ...changes };
+ return db.query(updatePatient,
+  [id,fields.full_name,fields.date_of_birth,fields.gender,fields.phone,fields.email,fields.address,fields.medical_history,JSON.stringify(original)]);
+};
+const before = await expectedProfile(pid1);
+await asUser(receptionistUser, () => reject(() => db.query(
+ 'select * from hms_receptionist_update_patient($1,$2,$3,$4,$5,$6,$7,$8)',
+ [pid1,before.full_name,before.date_of_birth,before.gender,before.phone,before.email,before.address,before.medical_history]),
+ 'permission denied','Bản ứng dụng cũ không lưu được khi thiếu dữ liệu đối chiếu'));
+await asUser(p1, () => db.query("select * from hms_patient_update_profile('0903333333','contact@example.test','Địa chỉ mới')"));
+await asUser(receptionistUser, () => reject(() => guardedUpdate(pid1, before, { medical_history:'Tiền sử mới' }),
+ 'Hồ sơ đã thay đổi', 'Lễ tân bị chặn ghi đè hồ sơ đã được bệnh nhân cập nhật'));
+const refreshed = await expectedProfile(pid1);
+check(refreshed.phone === '0903333333' && refreshed.medical_history === before.medical_history,
+ 'Xung đột không làm mất số điện thoại hoặc sửa dở hồ sơ');
+await asUser(receptionistUser, async () => {
+ const saved = (await guardedUpdate(pid1, refreshed, { medical_history:'Tiền sử mới' })).rows[0];
+ check(saved.phone === refreshed.phone && saved.medical_history === 'Tiền sử mới', 'Tải lại hồ sơ rồi chỉnh sửa thành công');
+});
+
+const birthLimit = (await db.query(`select ((now() at time zone 'Asia/Ho_Chi_Minh')::date - interval '130 years')::date::text as oldest,
+ ((now() at time zone 'Asia/Ho_Chi_Minh')::date - interval '130 years' - interval '1 day')::date::text as too_old`)).rows[0];
+const elderly = '99999999-9999-4999-8999-999999999998';
+await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,'elderly@example.test',
+ jsonb_build_object('date_of_birth',$2::text,'full_name','Hồ sơ thử','gender','Nam','phone','0903333322'))`, [elderly,birthLimit.oldest]);
+const elderlyProfile = (await db.query('select id from patients where user_id=$1', [elderly])).rows[0].id;
+const elderlyBefore = await expectedProfile(elderlyProfile);
+await asUser(receptionistUser, async () => {
+ const updated = (await guardedUpdate(elderlyProfile, elderlyBefore, { address:'Địa chỉ mới' })).rows[0];
+ check(updated.address === 'Địa chỉ mới', 'Lễ tân lưu được hồ sơ ở đúng giới hạn tuổi mà đăng ký chấp nhận');
+ await reject(() => db.query(createPatient, ['Hồ sơ thử',birthLimit.too_old,'Nam','0903333323',null,null,null]),
+  'Ngày sinh không hợp lệ', 'Lễ tân từ chối ngày sinh ngoài giới hạn của đăng ký');
+});
+
+await db.query("insert into receptionists(user_id,employee_code,full_name,phone) values($1,'LT-OLD-DOCTOR','Đổi vai trò','0903333311')", [du]);
+await asUser(admin, () => db.query("select * from hms_admin_set_account_role($1,'receptionist')", [du]));
+await asUser(p2, async () => {
+ check((await db.query('select * from hms_patient_doctors()')).rows.every(doctor => doctor.id !== d1),
+  'Bệnh nhân không còn thấy bác sĩ đã đổi vai trò');
+ await reject(() => db.query("select * from hms_patient_book($1,$2,'10:00',null)", [d1,future]), 'Khung giờ',
+  'Không đặt thêm lịch từ danh sách cũ sau khi bác sĩ đổi vai trò');
+});
 await db.close();
 console.log(`PASS: ${checks} kiểm tra SQL trên PostgreSQL cục bộ (PGlite). Không kết nối Supabase thật.`);

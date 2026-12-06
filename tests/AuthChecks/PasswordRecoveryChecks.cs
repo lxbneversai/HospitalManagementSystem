@@ -22,7 +22,7 @@ internal static class PasswordRecoveryChecks
         var lookupClient = new Supabase.Client("https://lookup-test.invalid", "sb_publishable_test",
             new Supabase.SupabaseOptions { HttpClient = lookupHttp, AutoConnectRealtime = false, AutoRefreshToken = false });
         var lookup = new PasswordRecoveryAccountService(lookupClient, () => lookupClient.InitializeAsync());
-        var recovery = new PasswordRecoveryService(api, lookup.ExistsAsync);
+        var recovery = new PasswordRecoveryService(new SupabasePasswordAuthApi(api), lookup.ExistsAsync);
         var checks = 0;
         var mainSession = SupabaseService.Client.Auth.CurrentSession;
         var sessionBody = JsonSerializer.Serialize(new

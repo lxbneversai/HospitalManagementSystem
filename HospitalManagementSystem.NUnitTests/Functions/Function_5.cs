@@ -4,6 +4,7 @@
 using HospitalManagementSystem.Services;
 using HospitalManagementSystem.Models.Receptionist;
 using Supabase.Postgrest.Exceptions;
+using System.Text.Json;
 
 namespace HospitalManagementSystem.NUnitTests;
 
@@ -76,6 +77,32 @@ public sealed class Function_5 : Lab2TestBase
             Guid.Parse("44444444-4444-4444-8444-444444444444"), "0912345678", null, "Updated address");
         var request = Handler.Requests.Single(r => r.Url.EndsWith("/rpc/hms_doctor_update_patient", StringComparison.Ordinal));
         Assert.That(request.Body, Does.Contain("Updated address"));
+    }
+
+    [Test]
+    public async Task ReceptionistUpdate_SendsOriginalProfileAndRequestedChanges()
+    {
+        await SignInReceptionistAsync();
+        const string row = """[{"id":"44444444-4444-4444-8444-444444444444","full_name":"Test Patient","date_of_birth":"2000-01-01","gender":"Nữ","phone":"0912345678","address":"Previous address","medical_history":"Prior history"}]""";
+        Handler.RpcResponses["hms_receptionist_patients"] = row;
+        Handler.RpcResponses["hms_receptionist_update_patient"] = row;
+        var service = new ReceptionistService(Client, () => Task.CompletedTask);
+        var patient = (await service.GetPatientsAsync()).Single();
+        await service.UpdatePatientAsync(patient, patient.FullName, patient.DateOfBirth, patient.Gender,
+            patient.Phone, patient.Email, "New address", patient.MedicalHistory);
+
+        var request = Handler.Requests.Single(r => r.Url.EndsWith("/rpc/hms_receptionist_update_patient", StringComparison.Ordinal));
+        using var json = JsonDocument.Parse(request.Body!);
+        var requestBody = json.RootElement;
+        var original = requestBody.GetProperty("p_expected_profile");
+        Assert.Multiple(() =>
+        {
+            Assert.That(requestBody.GetProperty("p_id").GetGuid(), Is.EqualTo(patient.Id));
+            Assert.That(requestBody.GetProperty("p_address").GetString(), Is.EqualTo("New address"));
+            Assert.That(original.GetProperty("address").GetString(), Is.EqualTo("Previous address"));
+            Assert.That(original.GetProperty("date_of_birth").GetString(), Is.EqualTo("2000-01-01"));
+            Assert.That(original.GetProperty("medical_history").GetString(), Is.EqualTo("Prior history"));
+        });
     }
 
     [Test]

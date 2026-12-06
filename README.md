@@ -11,6 +11,12 @@ Hospital Management System là ứng dụng desktop hỗ trợ các hoạt độ
 - **Lễ tân:** quản lý hồ sơ bệnh nhân, tra cứu lịch và xác nhận hoặc hủy lịch hẹn.
 - **Quản trị viên:** quản lý tài khoản, hồ sơ nhân viên, quyền truy cập và lịch làm việc của bác sĩ.
 
+## Hướng dẫn sử dụng cho bốn vai trò
+
+[Tải hướng dẫn Word có ảnh màn hình](outputs/Huong_dan_su_dung_4_vai_tro_HospitalManagementSystem_Nhom13.docx).
+
+Trên nhánh `master`, người bệnh đăng ký tài khoản ở màn hình đăng nhập. Các bước tạo tài khoản Bệnh nhân và chọn hồ sơ bệnh nhân ngay trong Admin ở trang 2 áp dụng cho bản ứng dụng có các chức năng đó. Với mã tự cấp, có thể bỏ qua các bước nhập mã nhân viên trong hướng dẫn.
+
 ## Cài đặt trên Windows
 
 1. Mở trang [Releases](https://github.com/lxbneversai/HospitalManagementSystem/releases/latest).

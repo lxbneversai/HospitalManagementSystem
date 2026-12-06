@@ -52,9 +52,12 @@ public partial class DoctorShell
         return root;
         async Task Save(bool finalize)
         {
+            if (!body.IsEnabled) return;
             if (candidates.SelectedItem is not DoctorRecordCandidate selected) { Notify("Chọn lịch khám trước khi lưu hồ sơ.", false); return; }
+            body.IsEnabled = false;
             try { await Service.SaveRecordAsync(selected.AppointmentId, diagnosis.Text, prescription.Text, notes.Text, finalize); await NavigateAsync("records"); Notify(finalize ? "Đã lưu và hoàn tất hồ sơ bệnh án." : "Đã lưu bản nháp hồ sơ bệnh án."); }
             catch (Exception ex) { Notify(DoctorService.GetMessage(ex), false); }
+            finally { body.IsEnabled = true; }
         }
     }
 
@@ -156,6 +159,8 @@ public partial class DoctorShell
 
         async Task SaveAsync(bool finalize)
         {
+            if (!body.IsEnabled) return;
+            body.IsEnabled = false;
             try
             {
                 await Service.SaveRecordAsync(record.AppointmentId, diagnosis.Text, prescription.Text, notes.Text, finalize);
@@ -163,6 +168,7 @@ public partial class DoctorShell
                 Notify(finalize ? "Đã hoàn tất hồ sơ bệnh án." : "Đã lưu bản nháp hồ sơ bệnh án.");
             }
             catch (Exception ex) { Notify(DoctorService.GetMessage(ex), false); }
+            finally { body.IsEnabled = true; }
         }
         return card;
     }

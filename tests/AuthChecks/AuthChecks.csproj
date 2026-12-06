@@ -11,6 +11,7 @@
     <Compile Include="../../HospitalManagementSystem/Service/Auth/AuthenticationService.cs" Link="AuthenticationService.cs" />
     <Compile Include="../../HospitalManagementSystem/Service/Auth/AuthValidation.cs" Link="AuthValidation.cs" />
     <Compile Include="../../HospitalManagementSystem/Service/Auth/PasswordRecoveryService.cs" Link="PasswordRecoveryService.cs" />
+    <Compile Include="../../HospitalManagementSystem/Service/Auth/IPasswordAuthApi.cs" Link="IPasswordAuthApi.cs" />
     <Compile Include="../../HospitalManagementSystem/Service/Auth/PasswordRecoveryAccountService.cs" Link="PasswordRecoveryAccountService.cs" />
   </ItemGroup>
 </Project>

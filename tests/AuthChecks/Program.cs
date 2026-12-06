@@ -92,7 +92,8 @@ try
 }
 catch (GotrueException ex)
 {
-    Check(AuthenticationService.GetErrorMessage(ex) == "Email hoặc mật khẩu không đúng.", "Giữ xử lý sai email hoặc mật khẩu");
+    Check(AuthenticationService.GetErrorMessage(ex).StartsWith("Email hoặc mật khẩu không chính xác", StringComparison.Ordinal),
+        "Giữ xử lý sai email hoặc mật khẩu");
 }
 
 // Người dùng phải nhập thông tin ở màn đăng nhập; lúc này mới giữ phiên để truy cập hệ thống.

@@ -74,24 +74,35 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
     }
 
     public async Task<ReceptionistPatient> UpdatePatientAsync(
-        Guid patientId, string fullName, DateTime dateOfBirth, string gender,
+        ReceptionistPatient original, string fullName, DateTime dateOfBirth, string gender,
         string phone, string? email, string? address, string? medicalHistory)
     {
-        if (patientId == Guid.Empty)
+        ArgumentNullException.ThrowIfNull(original);
+        if (original.Id == Guid.Empty)
             throw new ArgumentException("Không xác định được mã hồ sơ bệnh nhân.");
 
         ValidatePatientInput(ref fullName, dateOfBirth, ref gender, ref phone, ref email, ref address, ref medicalHistory);
 
         return (await CallAsync<ReceptionistPatient>("hms_receptionist_update_patient", new
         {
-            p_id = patientId,
+            p_id = original.Id,
             p_full_name = fullName,
             p_date_of_birth = dateOfBirth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             p_gender = gender,
             p_phone = phone,
             p_email = email,
             p_address = address,
-            p_medical_history = medicalHistory
+            p_medical_history = medicalHistory,
+            p_expected_profile = new
+            {
+                full_name = original.FullName,
+                date_of_birth = original.DateOfBirth == default ? null : original.DateOfBirth.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                gender = original.Gender,
+                phone = original.Phone,
+                email = original.Email,
+                address = original.Address,
+                medical_history = original.MedicalHistory
+            }
         })).Single();
     }
 
@@ -163,7 +174,8 @@ public sealed class ReceptionistService(Supabase.Client client, Func<Task> initi
 
         if (string.IsNullOrWhiteSpace(fullName) || fullName.Length > 150)
             throw new ArgumentException("Vui lòng nhập họ và tên bệnh nhân hợp lệ (tối đa 150 ký tự).");
-        if (dateOfBirth.Date > HospitalClock.Today || dateOfBirth.Year < 1900)
+        var today = HospitalClock.Today;
+        if (dateOfBirth.Date > today || dateOfBirth.Date < today.AddYears(-130))
             throw new ArgumentException("Ngày sinh không hợp lệ.");
         if (!AuthValidation.IsGender(gender))
             throw new ArgumentException("Vui lòng chọn giới tính.");
@@ -195,7 +207,7 @@ public static class ReceptionistErrors
             return code switch
             {
                 "23505" => "Số điện thoại, email hoặc mã bệnh nhân đã tồn tại trong hệ thống.",
-                "PGRST202" => "Chưa cài đặt module Lễ tân trên Supabase. Vui lòng chạy database/005_receptionist_module.sql.",
+                "PGRST202" => "Kiểm tra đã cài database/005_receptionist_module.sql và database/014_role_workflow_fixes.sql trên Supabase.",
                 "42501" => "Bạn không có quyền thực hiện thao tác này hoặc tài khoản đang bị khóa.",
                 _ => DatabaseErrors.GetMessage(ex)
             };

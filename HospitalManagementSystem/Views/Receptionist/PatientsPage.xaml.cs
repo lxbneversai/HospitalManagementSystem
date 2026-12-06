@@ -126,7 +126,7 @@ public partial class PatientsPage : UserControl
         var dobPicker = new DatePicker
         {
             SelectedDate = existing?.DateOfBirth,
-            DisplayDateStart = new DateTime(1900, 1, 1),
+            DisplayDateStart = HospitalClock.Today.AddYears(-130),
             DisplayDateEnd = HospitalClock.Today,
             Language = System.Windows.Markup.XmlLanguage.GetLanguage("vi-VN"),
             SelectedDateFormat = DatePickerFormat.Short,
@@ -198,7 +198,7 @@ public partial class PatientsPage : UserControl
                 if (existing is not null)
                 {
                     savedPatient = await _shell.Service.UpdatePatientAsync(
-                        existing.Id, fullNameBox.Text, dob, gender,
+                        existing, fullNameBox.Text, dob, gender,
                         phoneBox.Text, emailBox.Text, addressBox.Text, historyBox.Text);
                 }
                 else

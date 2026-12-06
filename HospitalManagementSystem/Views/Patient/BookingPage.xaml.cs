@@ -50,8 +50,11 @@ public partial class BookingPage : UserControl
     }
     private async Task LoadDoctorDetailsAndSlotsAsync()
     {
-        if(DoctorInput.SelectedItem is not PatientDoctor doctor) { DoctorScheduleMessage.Text=""; ClearSlots(); return; }
+        ClearSlots();
+        DoctorScheduleMessage.Text="";
+        if(DoctorInput.SelectedItem is not PatientDoctor doctor) return;
         var schedule=await _shell.Service.GetDoctorScheduleAsync(doctor.Id);
+        if ((DoctorInput.SelectedItem as PatientDoctor)?.Id != doctor.Id) return;
         DoctorScheduleMessage.Text=schedule.Count==0 ? "Bác sĩ chưa có lịch làm việc hàng tuần." :
             "Lịch làm việc hàng tuần: " + string.Join("; ",schedule.Select(item=>$"{item.DayLabel} {item.TimeLabel}"));
         await LoadSlotsAsync();
@@ -61,6 +64,7 @@ public partial class BookingPage : UserControl
         ClearSlots();
         if(DoctorInput.SelectedItem is not PatientDoctor doctor || DateInput.SelectedDate is not DateTime date) return;
         var slots=await _shell.Service.GetSlotsAsync(doctor.Id,date);
+        if ((DoctorInput.SelectedItem as PatientDoctor)?.Id != doctor.Id || DateInput.SelectedDate != date) return;
         TimeInput.ItemsSource=slots; TimeInput.IsEnabled=slots.Count>0;
         SlotMessage.Text=slots.Count>0 ? $"Có {slots.Count} khung giờ còn trống (giờ Việt Nam)." : "Không có giờ trống. Hãy chọn ngày hoặc bác sĩ khác.";
     }

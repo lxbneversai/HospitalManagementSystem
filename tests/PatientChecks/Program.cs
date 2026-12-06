@@ -36,8 +36,8 @@ internal static class Program
         using var handler=new PatientHandler(); using var http=new HttpClient(handler);
         var client=new Client("https://patient-test.invalid","sb_publishable_test",
             new SupabaseOptions{HttpClient=http,AutoConnectRealtime=false,AutoRefreshToken=false});
-        var service=new PatientService(client,()=>client.InitializeAsync(),()=>new Supabase.Gotrue.Api(
-            "https://patient-test.invalid/auth/v1",new Dictionary<string,string>{{"apikey","sb_publishable_test"}},http));
+        var service=new PatientService(client,()=>client.InitializeAsync(),()=>new SupabasePasswordAuthApi(new Supabase.Gotrue.Api(
+            "https://patient-test.invalid/auth/v1",new Dictionary<string,string>{{"apikey","sb_publishable_test"}},http)));
         await Reject<InvalidOperationException>(()=>service.GetProfileAsync(),"Chưa đăng nhập không gọi RPC");
         Check(handler.Requests.Count==0,"Không gửi HTTP khi thiếu phiên");
         await client.Auth.SignIn(PatientHandler.Email,"old-password");
@@ -86,7 +86,7 @@ internal static class Program
         await Reject<ArgumentException>(()=>service.ChangePasswordAsync("old-password","new-password","different"),"Mật khẩu xác nhận sai bị từ chối");
         Check(handler.Requests.Count==count,"Mật khẩu xác nhận sai không gọi mạng");
         handler.WrongPassword=true;
-        await Reject<Supabase.Gotrue.Exceptions.GotrueException>(()=>service.ChangePasswordAsync("wrong-password","new-password","new-password"),"Mật khẩu hiện tại sai không được đổi");
+        await Reject<InvalidOperationException>(()=>service.ChangePasswordAsync("wrong-password","new-password","new-password"),"Mật khẩu hiện tại sai không được đổi");
         Check(handler.Requests[^1].Method!=HttpMethod.Put,"Không gọi UpdateUser sau khi mật khẩu cũ sai");
         handler.WrongPassword=false;
         handler.RpcError=true;
@@ -94,6 +94,33 @@ internal static class Program
         catch(Supabase.Postgrest.Exceptions.PostgrestException ex)
         { Check(PatientErrors.GetMessage(ex)=="Tài khoản đang bị khóa.","Thông báo nghiệp vụ tiếng Việt từ server"); }
         handler.RpcError=false;
+
+        var bookingShell = new PatientShell(service);
+        await bookingShell.NavigateAsync("booking");
+        var bookingHost = (ContentControl)bookingShell.FindName("PageHost");
+        var bookingPage = (BookingPage)bookingHost.Content;
+        var doctorPicker = (ComboBox)bookingPage.FindName("DoctorInput");
+        var timePicker = (ComboBox)bookingPage.FindName("TimeInput");
+        var bookButton = (Button)bookingPage.FindName("BookButton");
+        doctorPicker.SelectedIndex = 0;
+        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        timePicker.SelectedIndex = 0;
+        Check(bookButton.IsEnabled, "Chọn giờ của bác sĩ đầu tiên bật nút đặt lịch");
+
+        handler.DoctorScheduleError = true;
+        doctorPicker.SelectedIndex = 1;
+        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Check(doctorPicker.SelectedIndex == 1 && timePicker.Items.Count == 0 && !bookButton.IsEnabled,
+            "Lỗi tải lịch bác sĩ mới xóa giờ cũ và tắt nút đặt lịch");
+
+        handler.DoctorScheduleError = false;
+        var slotActions = (DockPanel)((TextBlock)bookingPage.FindName("SlotMessage")).Parent;
+        var reloadSlots = slotActions.Children.OfType<Button>().Single();
+        reloadSlots.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, reloadSlots));
+        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Check(timePicker.Items.Count == 2 && timePicker.SelectedIndex == -1 && !bookButton.IsEnabled,
+            "Tải lại giờ bác sĩ mới yêu cầu chọn lại giờ khám");
+
         if(args.Contains("--preview"))
         {
             var index=Array.IndexOf(args,"--preview"); var output=Path.GetFullPath(args.Length>index+1?args[index+1]:"previews"); Directory.CreateDirectory(output);
@@ -164,6 +191,7 @@ internal sealed class PatientHandler : HttpMessageHandler
     public static readonly string Token=Encode(new{alg="HS256",typ="JWT"})+"."+Encode(new{sub=UserId,role="authenticated",exp=DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()})+".test";
     public bool WrongPassword {get;set;}
     public bool RpcError {get;set;}
+    public bool DoctorScheduleError {get;set;}
     public List<(HttpMethod Method,string Path,string? Body,string? Authorization)> Requests {get;}=[];
     private static string Encode(object value)=>Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(value)).TrimEnd('=').Replace('+','-').Replace('/','_');
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)
@@ -183,6 +211,15 @@ internal sealed class PatientHandler : HttpMessageHandler
             response=new[]{new{id=PatientId,user_id=UserId,patient_code="BN-00123",full_name="Nguyễn Văn An",date_of_birth="2000-01-15",gender="Nam",phone="0900000001",email=Email,address="Quận 1, Thành phố Hồ Chí Minh",medical_history="Dị ứng hải sản"}};
         else if(path.EndsWith("hms_patient_doctors"))
             response=new[]{new{id=DoctorId,full_name="Lê Minh Quân",specialty="Nội tổng quát"},new{id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",full_name="Trần Ngọc Mai",specialty="Da liễu"}};
+        else if(path.EndsWith("hms_patient_doctor_schedule"))
+        {
+            if (DoctorScheduleError)
+            {
+                status = HttpStatusCode.ServiceUnavailable;
+                response = new { code = "P0001", message = "HMS: Không tải được lịch bác sĩ." };
+            }
+            else response = new[] { new { day_of_week = 1, start_time = "08:00:00", end_time = "10:00:00" } };
+        }
         else if(path.EndsWith("hms_patient_available_slots"))response=new[]{new{slot_time="08:30:00"},new{slot_time="09:00:00"}};
         else if(path.EndsWith("hms_patient_records"))
             response=Enumerable.Range(0,2).Select(i=>new{id=Guid.NewGuid(),appointment_id=Guid.NewGuid(),doctor_name=i==0?"Lê Minh Quân":"Trần Ngọc Mai",specialty=i==0?"Nội tổng quát":"Da liễu",appointment_date=HospitalClock.Today.AddDays(-i-3).ToString("yyyy-MM-dd"),diagnosis="Viêm họng cấp",prescription="Thuốc theo đơn bác sĩ. Uống sau ăn.\nKhông tự ý tăng liều.",treatment_notes="Nghỉ ngơi, uống đủ nước. Tái khám nếu triệu chứng kéo dài."}).ToArray();
