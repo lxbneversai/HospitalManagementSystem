@@ -18,7 +18,7 @@
 1. Mở trang [Releases](https://github.com/lxbneversai/HospitalManagementSystem/releases/latest) của project.
 2. Tải file **`HospitalManagementSystem-Setup-x64.exe`** trong bản phát hành mới nhất.
 3. Mở file vừa tải và làm theo các bước trong cửa sổ cài đặt.
-4. Mở **Hospital Management System** từ Start Menu.
+4. Mở **Hospital Management System** từ Start Menu hoặc shortcut trên Desktop.
 
 Bộ cài đã kèm .NET cần thiết, nên không cần cài Visual Studio, .NET SDK hoặc clone mã nguồn. Máy tính cần Windows 64-bit và kết nối Internet để dùng ứng dụng.
 

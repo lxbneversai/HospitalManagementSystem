@@ -10,6 +10,7 @@ AppId={{8B4C6BCB-964D-49E5-8C6A-29AC5653F9A8}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher=HospitalManagementSystem
+SetupIconFile=..\HospitalManagementSystem\Assets\HospitalIcon.ico
 DefaultDirName={localappdata}\Programs\HospitalManagementSystem
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -30,7 +31,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "..\artifacts\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{userprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: postinstall nowait skipifsilent
